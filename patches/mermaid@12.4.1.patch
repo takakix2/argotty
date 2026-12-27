@@ -1,0 +1,13 @@
+diff --git a/dist/chunks/mermaid.core/chunk-ND7LMLKX.mjs b/dist/chunks/mermaid.core/chunk-ND7LMLKX.mjs
+index 248950aa2fc02d8c79903b7cfce15d1043d30da0..9c1e030f7614da63d847545c2c2975bb67b95279 100644
+--- a/dist/chunks/mermaid.core/chunk-ND7LMLKX.mjs
++++ b/dist/chunks/mermaid.core/chunk-ND7LMLKX.mjs
+@@ -265,7 +265,7 @@ function preprocessMarkdown(markdown, { markdownAutoWrap }) {
+ __name(preprocessMarkdown, "preprocessMarkdown");
+ function nonMarkdownToLines(nonMarkdownText) {
+   return nonMarkdownText.split(/\\n|\n|<br\s*\/?>/gi).map(
+-    (line) => line.trim().match(/<[^>]+>|[^\s<>]+/g)?.map((word) => ({ content: word, type: "normal" })) ?? []
++    (line) => line.trim().match(/<[^>]+>|[^\s<]+|</g)?.map((word) => ({ content: word, type: "normal" })) ?? []
+   );
+ }
+ __name(nonMarkdownToLines, "nonMarkdownToLines");

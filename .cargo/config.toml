@@ -1,0 +1,21 @@
+# This file must be at the repository root, not under `src-tauri/`: cargo looks for `.cargo/config.toml`
+# in the current directory and its ancestors, not next to the manifest, so
+# `cargo test --manifest-path src-tauri/Cargo.toml` run from the root would not read one in `src-tauri/`.
+# Running cargo from a directory outside this repository with `--manifest-path` still does not read this file.
+#
+# `relative = true` resolves against this file's location.
+#
+# ─────────────────────────────────────────────────────────────────
+# Point `HOME` at a throwaway directory, so that tests never read or write the developer's real home
+# (settings, shell history and other state).
+#
+# `force = true` is needed because `[env]` by default only sets variables that are not already set, and
+# `HOME` always is. It does not affect cargo's own `~/.cargo` (`CARGO_HOME` is resolved before `[env]`).
+#
+# It applies only to processes cargo starts, not to built binaries. `tauri dev` (a person using the app)
+# gets the real `HOME` back through cargo `--config` in `scripts/tauri.mjs`.
+#
+# Cargo does not create the target directory. A test that needs `create_dir_all` under `$HOME` must handle
+# that (`cargo clean` removes it).
+[env]
+HOME = { value = "src-tauri/target/test-home", relative = true, force = true }

@@ -1,0 +1,17 @@
+{
+  "head": "# Board\n\nshared\n",
+  "sections": [
+    {
+      "id": "shell-1",
+      "closed": false,
+      "title": "① ~/a",
+      "body": "- one's notes\n"
+    },
+    {
+      "id": "shell-2@2",
+      "closed": false,
+      "title": "② ~/b",
+      "body": "- two's notes\n"
+    }
+  ]
+}

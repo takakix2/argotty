@@ -1,0 +1,1 @@
+<!-- argotty board: one section per pane below; argotty keeps the headings. Write in your own pane's section with argotty-board, not by editing this file: `argotty-board set` replaces it with stdin (state, not a log), `get` prints it, `clear` empties it. A command for the person to run goes in a ```sh block; the board gives it a Copy button. -->

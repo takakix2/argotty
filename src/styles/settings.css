@@ -1,0 +1,303 @@
+/* ─── Settings Overlay ──────────────────────────────── */
+#settings-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+#settings-overlay.hidden {
+  display: none;
+}
+
+#settings-backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--backdrop-bg);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+#settings-sheet {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-sheet);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+  border: 1px solid var(--border-medium);
+  border-bottom: none;
+  animation: sheetSlideUp 0.3s ease-out;
+}
+
+.sheet-header {
+  flex-shrink: 0;
+  padding: 0 var(--sheet-side-padding);
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 16px;
+}
+
+.sheet-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 20px 24px;
+  padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+}
+
+@keyframes sheetSlideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.sheet-handle-bar {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0 0;
+}
+
+.sheet-handle-bar .sheet-handle {
+  width: 36px;
+  height: 4px;
+  background: var(--sheet-handle);
+  border-radius: 2px;
+}
+
+/* The left nav shows only above 600px (below). Narrower, all sections are shown one after another. */
+#settings-nav { display: none; }
+.sheet-body { display: contents; } /* narrow: the wrapper is transparent, keeping the plain layout */
+.settings-nav-item {
+  text-align: left;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--ui-font-family);
+  font-size: var(--ui-font-size);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.settings-nav-item:hover { background: var(--bg-control); color: var(--text-subtle); }
+.settings-nav-item.active { background: var(--border-medium); color: var(--text-primary); }
+
+@keyframes settingsFade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ─── Wider than 600px: settings are a full view with a left nav ─────── */
+@media (min-width: 601px) {
+  #settings-overlay { align-items: stretch; justify-content: stretch; }
+  #settings-backdrop { display: none; } /* full view: no dimming needed */
+  #settings-sheet {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    border: none;
+    border-radius: 0;
+    animation: settingsFade 0.15s ease-out;
+  }
+  .sheet-handle-bar { display: none; } /* drag handle of the narrow layout */
+  .sheet-body { display: flex; flex: 1; min-height: 0; }
+  #settings-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 0 0 200px;
+    padding: 12px 8px;
+    border-right: 1px solid var(--border-subtle);
+    overflow-y: auto;
+  }
+  /* Top matches the left nav (padding 12px); with 0 the first card sticks to the header line. */
+  .sheet-content { flex: 1; padding-top: 12px; }
+  /* The category names are in the nav, so section headings are redundant: hide them. */
+  #settings-sheet .section-label { display: none; }
+
+  /* The full view starts at the top edge: lower the header by the safe area so the close button (×) is not cut
+     off. */
+  .sheet-header { padding-top: env(safe-area-inset-top, 0px); }
+  /* Make × large and high contrast. The default bg-control (almost transparent) + text-muted disappears on a
+     wide screen. */
+  .sheet-close-btn {
+    width: 40px;
+    height: 40px;
+    background: var(--border-medium);
+    color: var(--text-primary);
+    border: 1px solid var(--border-input);
+  }
+  .sheet-close-btn:hover { background: var(--bg-control); color: var(--accent); }
+}
+
+.sheet-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 10px 0 12px;
+}
+
+.sheet-title-row .sheet-title {
+  margin: 0;
+  font-family: var(--ui-font-family);
+  font-size: var(--ui-font-size);
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.sheet-close-btn {
+  position: absolute;
+  /* Take back the parent's padding, to sit --corner-inset from the right edge like the terminal's gear. */
+  right: calc(var(--corner-inset) - var(--sheet-side-padding));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: var(--bg-control);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sheet-close-btn:hover {
+  background: var(--border-input);
+  color: var(--text-primary);
+}
+
+.sheet-close-btn:active {
+  background: rgba(163, 230, 53, 0.15);
+  color: var(--accent);
+  transform: scale(0.9);
+}
+
+/* ─── Settings Sections ─────────────────────────────── */
+.settings-section {
+  margin-bottom: 20px;
+}
+
+/* Group: several setting-rows in one card */
+.settings-group {
+  background: var(--bg-row);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* Space between consecutive cards, or the borders touch and look like one card. */
+.settings-group + .settings-group,
+/* Cards with a notice line between them (`.setting-note`, normally hidden) get the same space: between the
+   profile list and the save row (`#profile-note`). Adjacency alone leaves those borders touching. */
+.settings-group + .setting-note + .settings-group {
+  margin-top: 12px;
+}
+/* A notice line after a card gets the same space. Hidden states (waiting for confirmation, logged in) can sit
+   between, so use ~ rather than adjacency (+). */
+.settings-group ~ .setting-note {
+  margin-top: 12px;
+}
+
+/* No lines between rows; the group border and row padding separate enough.
+   `no-divider` / `divider-top` left in index.html have no rule now (harmless). */
+.settings-group .setting-row {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  margin-bottom: 0;
+}
+
+.section-label {
+  margin: 0 0 10px;
+  font-family: var(--ui-font-family);
+  font-size: var(--ui-font-size);
+  font-weight: 600;
+  color: var(--text-heading);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: var(--bg-row);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  margin-bottom: 4px;
+}
+
+.setting-row label {
+  font-family: var(--ui-font-family);
+  font-size: var(--ui-font-size);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+/* ─── Help: keyboard shortcut rows ─────────────────
+   shortcutsHelp.ts fills the key bindings per OS as <kbd> (no data-i18n). */
+/* Group subheading (Panes / Tabs / Edit & View). Its own class, because `.section-label` is hidden in the wide
+   layout above. */
+.shortcut-group {
+  margin: 14px 2px 6px;
+  font-family: var(--ui-font-family);
+  font-size: calc(var(--ui-font-size) - 1px);
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.shortcut-keys {
+  font-family: var(--ui-font-family);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  margin-left: 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+/* In a shortcut row the description gives way (wraps) and the keys keep one line: the generic
+   `.setting-row label` does not shrink, which pushed long rows' keys into stacks or past the edge. */
+.setting-row:has(> .shortcut-keys) > label {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.shortcut-keys kbd {
+  font-family: var(--ui-font-family);
+  font-size: calc(var(--ui-font-size) - 1px);
+  line-height: 1.4;
+  color: var(--text-primary);
+  background: var(--bg-input);
+  border: 1px solid var(--border-input);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+
+.settings-help-hint {
+  margin: 10px 2px 0;
+  font-family: var(--ui-font-family);
+  font-size: calc(var(--ui-font-size) - 1px);
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.settings-help-hint code {
+  font-family: var(--ui-font-family);
+  background: var(--bg-input);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+

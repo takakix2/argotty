@@ -1,0 +1,40 @@
+# `argotty-board`: the CLI an agent in a pane uses to read and write only its own board section
+#
+#
+# It is a package separate from the app (`tauri-app`) because Tauri's build script requires `externalBin`
+# on every build of the app: in one package, building the app would need the CLI, which is built with
+# the app. It reads the app's `board_doc.rs` / `board_store.rs` / `atomic_io.rs` via `#[path]` (tests in
+# `board_store.rs` keep them free of Tauri). The version is not kept here (Argotty's is only in
+# `src-tauri/Cargo.toml`).
+[package]
+name = "argotty-board"
+version = "0.0.0"
+edition = "2021"
+publish = false
+license = "Apache-2.0"
+
+[[bin]]
+name = "argotty-board"
+path = "src/main.rs"
+
+# `argotty-space`: handles the space folder (`~/.argo/space/`) from a pane.
+# Bundled next to the app like the board CLI (`scripts/tauri.mjs`). It reads the app's `space_fs.rs` via `#[path]`.
+[[bin]]
+name = "argotty-space"
+path = "src/space_main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+atomicwrites = "0.4.4"
+# Hashes for `space_fs.rs` (the space folder, `argotty-space`) and reading the app's `space-state.toml`.
+sha2 = "0.10"
+toml = "0.8"
+# `space_log.rs` (the app's, through #[path]).
+serde_json = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+gethostname = "1"
+
+[dev-dependencies]
+tempfile = "3.27.0"
+# The `board_doc.rs` tests (which read shared specimens as JSON) also run here.
+serde_json = "1"

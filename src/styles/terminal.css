@@ -1,0 +1,163 @@
+/* Box laying out the terminal and the board side by side (`index.html`). */
+#workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  position: relative; /* lay #terminal-backdrop under both terminal and board */
+}
+
+#terminal-container {
+  flex: 1;
+  min-width: 0; /* yield columns when the board opens */
+  min-height: 0; /* allow flexbox children to shrink */
+  padding-left: env(safe-area-inset-left, 8px);
+  padding-right: env(safe-area-inset-right, 8px);
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden; /* clip at the outer edge so an xterm briefly fitted too large does not cover the footer */
+}
+
+#terminal-container .xterm-screen {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+/* ─── Keep the IME composition preview inside the terminal ───────
+ *
+ * xterm.css makes `.composition-view` `position:absolute; white-space:nowrap`, so a long composition grows
+ * past the right edge. WebKit then scrolls the container to keep it visible, even with `overflow:hidden`,
+ * and the screen stays shifted.
+ *
+ * Three things are needed:
+ *   1. `.xterm-helpers` needs a width, or `max-width:100%` resolves to 0.
+ *   2. xterm sets `left` inline; it is overridden so that only text that would overflow moves left.
+ *   3. One line, clipped; `compositionPlacement.ts` scrolls to the end so that what is being typed shows.
+ *
+ * The textarea does not move, so neither does the IME's candidate window.
+ */
+#terminal-container .xterm-helpers { width: 100%; }
+#terminal-container .composition-view {
+  /* (2) Override the inline left. Always 0 would overlap the start of the prompt even for short text, so JS
+   *     (compositionPlacement.ts) passes "shifted left only when it overflows" in a variable. 0 if unset. */
+  left: var(--argotty-composition-left, 0px) !important;
+  max-width: 100%;
+  white-space: pre;   /* (3) one line (spaces not collapsed) */
+  overflow: hidden;   /* (3) hide what exceeds the width (the start side): nothing leaves the terminal, so panning cannot start */
+  /* Underline so uncommitted text is recognizable (same cue as OS input fields).
+   * Keep the black background: when typing mid-line, existing text would show through a transparent preview. */
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+/* ─── Background layer (in-app background: color or image with one knob) ─────────────
+   xterm is made transparent (allowTransparency + ITheme bg alpha=0) and this layer shows behind the text.
+   Structure: base = theme color (var(--term-bg)); ::before = image (blur); ::after = scrim (dim). Without an
+   image it is just the base color. Nothing outside the webview shows through, so no private API is needed. */
+#terminal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background-color: var(--term-bg, #0A0A0B);
+}
+#terminal-backdrop::before { /* image layer (blur only here, so text and scrim are not blurred) */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--term-bg-image, none);
+  background-size: cover;
+  background-position: center;
+  filter: blur(var(--term-bg-blur, 0px));
+  transform: scale(1.06); /* slightly enlarged so the blur edges do not show through */
+}
+#terminal-backdrop::after { /* scrim (readability): the theme color overlaid by dim to darken the image */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--term-bg, #0A0A0B);
+  opacity: var(--scene-dim, var(--term-bg-dim, 0)); /* `--scene-dim` is the darkness of the scenery (`backdrop.ts`) */
+}
+/* While the scenery has darkness, draw falling particles above the scrim, so only the photo is darkened (snow
+   stays visible on bright photos). */
+#terminal-backdrop[data-scene-dim] .backdrop-motion { z-index: 1; }
+
+/* ─── Background motion (`backdrop.ts`): particles (petals, circles, streaks) slowly falling ─────────────
+ * Children of `#terminal-backdrop`: above the image (::before), below the scrim (::after). Not clickable, reads
+ * nothing. Only transform and opacity are animated (compositing only). Paused while the window is hidden
+ * (`.paused`). */
+.backdrop-motion {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.backdrop-motion.paused .particle { animation-play-state: paused; }
+/* Common to particles (shape is `shape-*`, values come per particle as variables from `backdrop.ts`, color is
+   the layer's `--color`). */
+.backdrop-motion .particle {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  opacity: var(--opacity);
+  animation-duration: var(--duration);
+  animation-delay: var(--delay);
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+/* Petal: a leaf shape with two rounded corners. Shades come from `--color` (center toward white, edge
+   slightly darker). Spins as it drifts. */
+.shape-petal .particle {
+  width: var(--size);
+  height: calc(var(--size) * 0.72);
+  border-radius: 100% 0 100% 0;
+  background: radial-gradient(ellipse at 30% 30%,
+    color-mix(in srgb, var(--color) 15%, white) 0%,
+    var(--color) 55%,
+    color-mix(in srgb, var(--color) 88%, black) 100%);
+  transform: translate3d(0, -20px, 0);
+  animation-name: backdrop-petal-fall;
+}
+/* The built-in sakura keeps the pale pink shades it was made with. */
+.backdrop-sakura .particle {
+  background: radial-gradient(ellipse at 30% 30%, #fff0f5 0%, #f9b8cf 55%, #ee93b4 100%);
+}
+@keyframes backdrop-petal-fall {
+  0%   { transform: translate3d(0, -20px, 0) rotate(0deg); }
+  50%  { transform: translate3d(calc(var(--drift) * 0.6), 50vh, 0) rotate(calc(var(--spin) * 0.5)); }
+  100% { transform: translate3d(var(--drift), calc(100vh + 20px), 0) rotate(var(--spin)); }
+}
+/* Circle (snow etc.): sways while falling (swings toward `--drift` and back). */
+.shape-dot .particle {
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--color);
+  transform: translate3d(0, -10px, 0);
+  animation-name: backdrop-dot-fall;
+}
+@keyframes backdrop-dot-fall {
+  0%   { transform: translate3d(0, -10px, 0); }
+  25%  { transform: translate3d(var(--drift), 25vh, 0); }
+  50%  { transform: translate3d(calc(var(--drift) * -0.6), 50vh, 0); }
+  75%  { transform: translate3d(calc(var(--drift) * 0.8), 75vh, 0); }
+  100% { transform: translate3d(0, calc(100vh + 10px), 0); }
+}
+/* Streak (rain etc.): thin, straight and fast. Denser toward the bottom (shows the direction). */
+.shape-streak .particle {
+  width: 1px;
+  height: var(--size);
+  background: linear-gradient(to bottom, transparent, var(--color));
+  transform: translate3d(0, -40px, 0);
+  animation-name: backdrop-streak-fall;
+}
+@keyframes backdrop-streak-fall {
+  0%   { transform: translate3d(0, -40px, 0); }
+  100% { transform: translate3d(0, calc(100vh + 40px), 0); }
+}
+/* OS "reduce motion": JS (`activeBackdrop`) does not show it, but CSS also stops the motion just in case. */
+@media (prefers-reduced-motion: reduce) {
+  .backdrop-motion { display: none; }
+}
+

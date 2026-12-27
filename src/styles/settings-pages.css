@@ -1,0 +1,437 @@
+/* A row whose right column stacks controls. With the default align-items:center the label floats between the
+   buttons, so the row is top aligned and the label is one control tall, centered within it (`.stacked`).
+   An explicit class rather than `:has()`. */
+/* Rows and buttons to hide (the update row shows only when there is a new version, `initUpdate` in
+   `updateRow.ts`). There is no generic `.hidden`: adding `hidden` without a rule hides nothing, so each thing
+   to hide is listed here. */
+.setting-row.hidden,
+.setting-action-btn.hidden,
+.setting-sublabel.hidden {
+  display: none;
+}
+
+/* Right of the row: a value and a small line below it (e.g. "New version 0.2.11 available" under the
+   version), right aligned. */
+.setting-value-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+  text-align: right;
+}
+/* Version number and the Update button side by side (`.size-actions` stacks buttons vertically, so it is not
+   used). */
+.version-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* The sentence under the version row (the confirmation before an update, a failure): the full width of the
+   row, so it fits on one line, and right-aligned like the line above it. The sentences are kept short enough
+   for one line at the default size. */
+#version-row { flex-wrap: wrap; }
+#version-row > #update-hint {
+  flex: 0 0 100%;
+  margin-top: 2px;
+  text-align: right;
+  line-height: 1.5;
+}
+/* Button as wide as its text (the default `.setting-action-btn` fills the right column). */
+.setting-action-btn.compact { width: auto; }
+.setting-sublabel {
+  font-family: var(--ui-font-family);
+  font-size: calc(var(--ui-font-size) * 0.85);
+  color: var(--text-muted);
+}
+
+/* The version number under General -> "Version". Pressing it opens About; no button box, just the number. */
+.version-link {
+  font-family: var(--ui-font-family);
+  font-size: var(--ui-font-size);
+  color: var(--text-primary);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.version-link:hover {
+  color: var(--accent);
+}
+
+.setting-row.stacked {
+  align-items: flex-start;
+}
+
+/* Settings -> "Profile" (`profilePage.ts`): a list row is pressable (selects). The selected one has a ✓ on
+   the left (unmarked rows leave the same width). */
+.profile-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--ui-font-family);
+  font-size: var(--ui-font-size);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+/* The hover fill is per row (extends to the ×): the × cannot be inside the button, so the outer row paints it. */
+.profile-item.active { cursor: default; }
+.profile-item-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-item-mark { flex: 0 0 1.2em; text-align: center; color: var(--accent); }
+/* A row = select button + rename and × at the right end (none for "Default"). */
+.profile-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 6px;
+  border-radius: 8px;
+  transition: background 0.12s ease;
+}
+.profile-row:hover { background: var(--bg-control); }
+.profile-row > .profile-item { flex: 1 1 auto; min-width: 0; }
+.profile-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: calc(var(--ui-font-size) * 1.15);
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+.profile-row:hover .profile-action,
+.profile-action:focus-visible { color: var(--text-primary); }
+.profile-rename { margin: 2px 0 2px 30px; }
+/* The row is already filled, so over a button one step darker (a gray visible in light and dark schemes). */
+.profile-action:hover { background: rgba(127, 127, 127, 0.22); color: var(--text-primary); }
+/* The ? after a heading (hover or Tab to it shows the explanation). */
+#settings-sheet .section-label.with-help {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.help-mark {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4em;
+  height: 1.4em;
+  border: 1px solid var(--border-input);
+  border-radius: 50%;
+  font-size: 0.85em;
+  letter-spacing: 0;
+  cursor: help;
+  outline: none;
+}
+.help-mark:hover,
+.help-mark:focus-visible { color: var(--text-primary); border-color: var(--text-muted); }
+.help-tip {
+  display: none;
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  width: max-content;
+  max-width: min(360px, 60vw);
+  padding: 8px 12px;
+  border: 1px solid var(--border-medium);
+  border-radius: 8px;
+  background: rgb(var(--bg-sheet-rgb)); /* opaque (the list below would be readable through it) */
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  color: var(--text-primary);
+  font-size: var(--ui-font-size);
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+  white-space: normal;
+  cursor: default;
+}
+.help-mark:hover > .help-tip,
+.help-mark:focus > .help-tip { display: block; }
+/* Hover explanation (`tooltip.ts`), replacing `title`, which WebKitGTK draws as a black GTK box regardless of
+   theme. Same look as the ? popover above (opaque background). */
+#tooltip {
+  position: fixed;
+  z-index: 1000;
+  display: none;
+  max-width: min(420px, 80vw);
+  padding: 5px 9px;
+  border: 1px solid var(--border-medium);
+  border-radius: 6px;
+  background: rgb(var(--bg-sheet-rgb));
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  color: var(--text-primary);
+  font-size: var(--ui-font-size);
+  line-height: 1.45;
+  white-space: pre-line; /* a tab notification takes 2 lines (bell …\ntitle) */
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+#tooltip.visible { display: block; }
+/* The list in Settings -> "Screen effects" (`effectPage.ts`): one radio button per row, selectable anywhere on the
+   row. Same left ✓ as the profile list. The real radio button is only hidden from view (arrow keys and screen
+   readers still work). */
+.effect-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-family: var(--ui-font-family);
+  font-size: var(--ui-font-size);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+.effect-item:hover { background: var(--bg-control); }
+.effect-item > input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.effect-item-mark { flex: 0 0 1.2em; text-align: center; color: var(--accent); }
+.effect-item > input:checked + .effect-item-mark::before { content: "✓"; }
+/* The dot is hidden, so outline the row when moving with keys. */
+.effect-item:has(> input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* While the switch is off nothing can be selected (the ✓ of the chosen one stays faint: it is remembered). */
+/* Row for an effect that is selected but missing on this machine (`missingRows` in `effectPage.ts`): the ✓
+   stays, not pressable, with a small reason. */
+.effect-item.missing { cursor: default; flex-wrap: wrap; }
+.effect-item.missing:hover { background: transparent; }
+.effect-item-missing {
+  flex-basis: 100%;
+  padding-left: calc(1.2em + 8px); /* indented by the ✓ width and gap to align under the name */
+  font-size: calc(var(--ui-font-size) - 1px);
+  color: var(--text-muted);
+}
+#effect-list.disabled .effect-item,
+#backdrop-list.disabled .effect-item { opacity: 0.45; cursor: default; }
+/* List of background photos (inside a card; ✓ rows as for screen effects). Does not fill the screen even with
+   many. */
+#bg-image-list { max-height: 260px; overflow-y: auto; padding: 0 4px; }
+#effect-list.disabled .effect-item:hover,
+#backdrop-list.disabled .effect-item:hover { background: transparent; }
+/* Settings -> "Plugins" (`pluginPage.ts`). */
+.setting-row.hidden,
+#plugin-locked.hidden,
+.settings-help-hint.hidden { display: none; }
+/* The ? after a subheading and the parts at the right end (screen effects, plugin list). The ? is
+   `.help-mark` (same popover as the profile heading). */
+.shortcut-group.with-help { display: flex; align-items: center; gap: 6px; }
+/* Switch at the right end of a heading (screen effect filters and live background): on/off for the list below.
+   Its right margin lines up with the switches in card rows (the left/right padding of `.setting-row`). */
+.shortcut-group .heading-switch { margin-left: auto; margin-right: 12px; flex: none; }
+/* Icon button at the right end of a heading (reload of the plugin list, circular arrow SVG).
+   Border and background as `.setting-action-btn`: a bare glyph was too small and did not look like a button. */
+.shortcut-group .heading-action { margin-left: auto; margin-right: 12px; flex: none; }
+/* When a switch follows the button (plugin list), the button is the one pushed right, so the switch sits 12px
+   right of it at the row's right end. */
+.shortcut-group .heading-action + .heading-switch { margin-left: 0; }
+.icon-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  background: var(--bg-control);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.icon-action:hover { border-color: var(--text-muted); }
+.icon-action:active { transform: scale(0.95); }
+/* Confirmation dialog (`<dialog>`, `showModal()`): overlays the screen, so the layout below does not move. */
+.confirm-dialog {
+  width: min(440px, calc(100vw - 48px));
+  padding: 0; /* padding is on the content, to tell clicks outside the dialog apart (`pluginPage.ts`) */
+  border: 1px solid var(--border-medium);
+  border-radius: 12px;
+  background: rgb(var(--bg-sheet-rgb));
+  color: var(--text-primary);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+}
+.confirm-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+.confirm-dialog > p {
+  margin: 0;
+  padding: 20px 20px 0;
+  font-family: var(--ui-font-family);
+  font-size: var(--ui-font-size);
+  line-height: 1.6;
+}
+.confirm-dialog > p + p { padding-top: 10px; }
+.confirm-dialog > .confirm-dialog-title { font-weight: 600; }
+.confirm-dialog > .confirm-dialog-error { color: var(--danger, #f87171); }
+.confirm-dialog > p > .setting-text-input { width: 100%; margin-left: 0; }
+.setting-action-btn.danger { color: var(--danger, #f87171); }
+.account-delete-row { padding: 14px 12px 0; }
+.confirm-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 20px 20px; }
+.plugin-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.plugin-name { font-family: var(--ui-font-family); font-size: var(--ui-font-size); color: var(--text-primary); }
+.setting-sublabel.plugin-trouble { color: var(--danger, #f87171); }
+.toggle-switch input:disabled + .toggle-slider { opacity: 0.4; cursor: default; }
+.setting-select:disabled { opacity: 0.45; cursor: default; }
+/* Row saving the current appearance: name field and button. */
+.setting-row.profile-save-row { gap: 8px; }
+.setting-row.profile-save-row > .setting-text-input { margin-left: 0; }
+/* Account and sync (`accountPanel.ts`): full width fields, a button pair at the right of the row, text-only
+   button on the left. */
+.setting-row.account-field-row > .setting-text-input { margin-left: 0; }
+/* The email and password fields are one set: the row padding added up to 20px, so the gap is 10px. */
+.setting-row.account-field-row + .setting-row.account-field-row { padding-top: 0; }
+/* Password field: eye button inside the right end. Right padding on the field so text does not go under it. */
+.password-field { position: relative; flex: 1; display: flex; min-width: 0; }
+.password-field > .setting-text-input { margin-left: 0; padding-right: 38px; min-width: 0; }
+.password-toggle {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.password-toggle:hover { color: var(--text-primary); }
+.password-toggle:focus-visible { outline: 1px solid var(--text-muted); }
+.password-toggle .eye-closed,
+.password-toggle[aria-pressed="true"] .eye-open { display: none; }
+.password-toggle[aria-pressed="true"] .eye-closed { display: block; }
+.setting-row.account-actions { gap: 8px; }
+.account-actions-end { display: flex; gap: 8px; margin-left: auto; }
+/* The plan card hides rows and buttons with `hidden`, which the `display` of `.setting-row` and the buttons
+   would otherwise win over. */
+#account-plan [hidden] { display: none; }
+.account-plan-head .account-actions-end { align-items: center; }
+.account-offer-toggle { color: var(--accent); }
+.setting-row.account-offer { flex-direction: column; align-items: stretch; gap: 12px; }
+.account-compare { width: 100%; table-layout: fixed; border-collapse: collapse; font-family: var(--ui-font-family); font-size: calc(var(--ui-font-size) * 0.92); color: var(--text-secondary); }
+.account-compare th, .account-compare td { text-align: left; vertical-align: top; padding: 6px 10px; border-bottom: 1px solid var(--border-subtle); }
+.account-compare tr > :first-child { width: 26%; padding-left: 0; }
+.account-compare th { font-weight: normal; color: var(--text-muted); }
+.account-compare thead th { color: var(--text-primary); font-weight: 600; }
+.account-compare tr > :last-child { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--text-primary); }
+.setting-action-btn.account-buy { align-self: flex-end; }
+.account-text-row,
+.account-email-shown,
+.account-sync-status {
+  font-family: var(--ui-font-family);
+  font-size: var(--ui-font-size);
+  color: var(--text-secondary);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.account-sync-status.error { color: var(--danger, #f87171); }
+/* Terms and policy row: the sentence on one line, the two links as a pair on the next (wrapping only one
+   looks like something else). */
+.setting-row.account-legal-row { flex-wrap: wrap; gap: 4px 16px; justify-content: flex-start; }
+.account-legal-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.account-legal-text {
+  flex-basis: 100%;
+  font-family: var(--ui-font-family);
+  font-size: calc(var(--ui-font-size) - 1px);
+  color: var(--text-secondary);
+}
+.account-legal-row .setting-link-btn { font-size: calc(var(--ui-font-size) - 1px); }
+/* Text-only buttons (log out, forgot password): not prominent next to the main action. */
+.setting-link-btn {
+  border: none;
+  background: transparent;
+  padding: 4px 2px;
+  color: var(--text-muted);
+  font-family: var(--ui-font-family);
+  font-size: calc(var(--ui-font-size) * 0.92);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.setting-link-btn:hover { color: var(--text-primary); }
+.setting-action-btn:disabled,
+.setting-link-btn:disabled { opacity: 0.5; cursor: default; }
+
+
+.setting-row.stacked > label {
+  display: flex;
+  align-items: center;
+  min-height: var(--settings-control-height);
+}
+
+.setting-text-input {
+  font-family: var(--ui-font-family);
+  font-size: var(--ui-font-size);
+  color: var(--text-primary);
+  background: var(--bg-input);
+  border: 1px solid var(--border-input);
+  /* Same height and corners as buttons (`.setting-action-btn`), or the field looks lower next to them. */
+  border-radius: 8px;
+  box-sizing: border-box;
+  height: var(--settings-control-height);
+  padding: 0 10px;
+  flex: 1;
+  margin-left: 12px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.setting-text-input:focus {
+  border-color: rgba(163, 230, 53, 0.5);
+}
+
+.setting-text-input::placeholder {
+  color: var(--placeholder);
+}
+
+/* Control at the right of a row. Same colours as the select (.setting-select), so buttons do not look paler
+   than selects in the same panel, and the same width (--settings-control-width), so the boxes in the right
+   column line up. Not 100% wide by default: two buttons in a flex row squeeze each other and wrap. */
+.setting-action-btn {
+  font-family: var(--ui-font-family);
+  font-size: var(--ui-font-size);
+  color: var(--text-primary);
+  background: var(--bg-control);
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  box-sizing: border-box;
+  /* Height is the token shared with select; growing it from padding would not match because of font metrics. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--settings-control-height);
+  padding: 0 12px;
+  width: var(--settings-control-width);
+  white-space: nowrap;
+  flex: 0 0 auto;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.setting-action-btn:active {
+  transform: scale(0.97);
+  background: rgba(163, 230, 53, 0.15);
+  border-color: rgba(163, 230, 53, 0.5);
+}
+

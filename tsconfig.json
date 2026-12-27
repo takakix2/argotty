@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    "target": "ES2021",
+    "useDefineForClassFields": true,
+    "module": "ESNext",
+    "lib": ["ES2021", "DOM", "DOM.Iterable"],
+    "skipLibCheck": true,
+
+    /* The environment types are listed explicitly instead of relying on "every @types that is visible":
+       automatic inclusion can fail when tsc runs from `beforeBuildCommand`, even though the same command
+       works by hand. `@types/bun` covers `bun:test`, `node:*` and `import.meta.env`.
+       Listing `types` turns automatic inclusion off, so add any new environment types here. */
+    "types": ["bun"],
+
+    /* Bundler mode */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+
+    /* Linting */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  // `tests` も型検査に含める。ここを `src` だけにしていたため、
+  // `installTerminalBufferPersistence` に5番目の引数が足されたのに呼び出し側（テスト）が
+  // 4個のままでも `tsc` が通り、**実行して初めて壊れていることが分かる**状態だった。
+  // テストは実装の呼び出し側なので、型検査の外に置くと signature の変更が静かにすり抜ける。
+  "include": ["src", "tests"]
+}

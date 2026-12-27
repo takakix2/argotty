@@ -1,0 +1,313 @@
+/* ─── Board (right sidebar, BOARD.md, `board.ts`) ──────────────────
+   Rendering is in Rust (`board.rs`). Raw HTML is turned into text, so this is only looks. */
+/* Color variables of the board. Defaults are the UI colors (parts of the Help page in settings read the same
+   variables, so they stay UI colors there). */
+:root {
+  --board-muted: var(--text-muted);
+  --board-code-bg: var(--bg-control);
+  --board-line: var(--border-subtle);
+  --board-accent: var(--accent, #a3e635);
+}
+/* The board is a surface continuing the terminal, so it changes with the color scheme. Its background is
+   transparent: `#terminal-backdrop` below (all of `#workspace`) lays the terminal background or the image.
+   Faint text, code boxes and rules are made by fading the terminal text color (some schemes, such as
+   Solarized, have brightBlack close to the background). The mark is the cursor color (blue if none).
+   `applySettingsToAll` sets `--term-fg` / `--term-accent` from the scheme. */
+#board {
+  --board-fg: var(--term-fg, var(--text-primary));
+  --board-muted: color-mix(in srgb, var(--board-fg) 62%, transparent);
+  --board-code-bg: color-mix(in srgb, var(--board-fg) 10%, transparent);
+  --board-line: color-mix(in srgb, var(--board-fg) 18%, transparent);
+  --board-accent: var(--term-accent, var(--accent, #a3e635));
+  position: relative;
+  z-index: 1; /* above #terminal-backdrop (z-index 0) */
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  /* A card: a floating panel like the tabs, its edge marking the board off without a line. The background is the
+     scheme text color, very faint (images show through faintly).
+     overflow is not hidden: the left edge (#board-resize) sticks out 3px and must be grabbable. */
+  margin: 4px 8px 8px 2px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--board-fg) 4%, transparent);
+  border: 1px solid var(--board-line);
+  color: var(--board-fg);
+  accent-color: var(--board-accent); /* checkbox marks */
+  font-family: var(--ui-font-family);
+  font-size: var(--ui-font-size);
+}
+#board .board-copy { background: var(--board-code-bg); }
+/* There is no generic `.hidden` (see `.setting-row.hidden`). */
+#board.hidden { display: none; }
+#board-resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -3px;
+  width: 6px;
+  cursor: col-resize;
+  z-index: 2;
+}
+/* Right end of the tab row (there is no heading row): which pane, pin, close. The pane is right aligned and
+   truncated when narrow. */
+.board-where {
+  color: var(--board-muted);
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  white-space: nowrap;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+.board-where .pane-status-glyph { margin-right: 5px; }
+.board-btn {
+  flex: 0 0 auto;
+  border: none;
+  background: transparent;
+  color: var(--board-muted);
+  cursor: pointer;
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: var(--ui-font-size);
+  opacity: 0.6;
+}
+.board-btn:hover { background: var(--board-code-bg); opacity: 1; }
+#board-pin.active, #board-guide-btn.active { opacity: 1; background: var(--board-code-bg); } /* the guide button while the how-to box is open (`boardGuide.ts`) */
+/* Pin and × one size larger, so they are easy to press. */
+#board-pin .pin-icon { display: block; width: 17px; height: 17px; }
+#board-close { font-size: 15px; line-height: 1; padding: 2px 7px; } /* same glyph and size as the window close (.win-btn) */
+#board-pin.active .pin-body { fill: currentColor; } /* filled body while pinned */
+/* Hand-off box (`boardHandoff.ts`): appears under the tab row only while an agent is asking for a secret. */
+#board-handoff {
+  flex: 0 0 auto;
+  margin: 6px 12px 2px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--board-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--board-accent) 8%, transparent);
+}
+#board-handoff.hidden { display: none; }
+#board-handoff[data-kind="pasted"], #board-handoff[data-kind="taken"] { border-color: var(--board-line); background: transparent; padding: 6px 12px; }
+.board-handoff-label { font-weight: 600; margin-bottom: 8px; overflow-wrap: anywhere; }
+.board-handoff-note { color: var(--board-muted); }
+.board-handoff-form { display: flex; gap: 6px; align-items: center; }
+.board-handoff-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: inherit;
+  color: var(--board-fg);
+  background: var(--board-code-bg);
+  border: 1px solid var(--board-line);
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+.board-handoff-input:focus { outline: none; border-color: var(--board-accent); }
+.board-handoff-decline {
+  flex: 0 0 auto;
+  font: inherit;
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  border: 1px solid var(--board-line);
+  background: transparent;
+  color: var(--board-fg);
+}
+.board-handoff-decline { color: var(--board-muted); }
+.board-handoff-error { color: #ef4444; margin-top: 6px; }
+/* Confirmation for writing the board how-to into the repository (`boardGuide.ts`): same shape as the hand-off
+   box */
+#board-guide {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 6px 12px 2px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--board-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--board-accent) 8%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+#board-guide.hidden { display: none; }
+.board-guide-label { font-weight: 600; overflow-wrap: anywhere; }
+.board-guide-note { color: var(--board-fg); overflow-wrap: anywhere; }
+.board-guide-error { color: #ef4444; }
+.board-guide-error:empty { display: none; }
+.board-guide-preview {
+  align-self: stretch;
+  margin: 0;
+  max-height: 40vh;
+  overflow: auto;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--board-code-bg);
+  border: 1px solid var(--board-line);
+  white-space: pre-wrap;
+}
+.board-guide-btn {
+  font: inherit;
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  border: 1px solid var(--board-line);
+  background: transparent;
+  color: var(--board-fg);
+}
+.board-guide-btn:hover { border-color: var(--board-accent); }
+.board-guide-primary { border-color: var(--board-accent); color: var(--board-accent); }
+.board-guide-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.board-empty-hint { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 12px; }
+.board-handoff-error:empty { display: none; }
+#board-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 16px 24px;
+  line-height: 1.6;
+  /* Font size for the board only (`boardFont.ts`); the UI text size if unset. The tab row (`.board-tabs`)
+     stays UI size. */
+  font-size: var(--board-font-size, var(--ui-font-size));
+  user-select: text;
+  -webkit-user-select: text;
+}
+.board-message { color: var(--board-muted); }
+/* Intro (`boardIntro.ts`, like vim's :intro): name and version, main keys (description left, key right), tips. */
+.board-intro-title { color: var(--board-fg); font-weight: 600; }
+.board-intro-keys { display: grid; grid-template-columns: max-content max-content; column-gap: 16px; row-gap: 4px; color: var(--board-muted); }
+.board-intro-key { display: contents; }
+.board-intro-key kbd { font-family: ui-monospace, "Sarasa Term J", Menlo, Consolas, monospace; color: var(--board-fg); }
+.board-intro-tip { color: var(--board-muted); }
+.board-content h1, .board-content h2, .board-content h3 { line-height: 1.3; margin: 1.1em 0 0.5em; }
+.board-content h1 { font-size: 1.4em; }
+.board-content h2 { font-size: 1.2em; }
+.board-content h3 { font-size: 1.05em; }
+.board-content a { color: var(--board-accent); }
+.board-content code {
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  font-size: 0.92em;
+  background: var(--board-code-bg);
+  border-radius: 4px;
+  padding: 0.1em 0.3em;
+}
+.board-content pre { position: relative; background: var(--board-code-bg); border-radius: 6px; padding: 8px 10px; overflow-x: auto; }
+/* [Copy] on code blocks (`boardCopy.ts`): subtle at the top right, darker on hover over the block. */
+.board-copy {
+  position: absolute; top: 4px; right: 4px;
+  font: inherit; font-size: 11px; line-height: 1.4;
+  padding: 1px 7px; border-radius: 4px; cursor: pointer;
+  color: var(--board-muted); background: var(--bg-bar); border: 1px solid var(--board-line);
+  opacity: 0.55;
+}
+.board-content pre:hover .board-copy,
+.help-snippet:hover .board-copy { opacity: 1; }
+/* The button has a column of its own and only the code scrolls, so a long line never runs under it. */
+.board-content pre.board-code { display: flex; align-items: flex-start; gap: 8px; padding-right: 4px; overflow-x: visible; }
+.board-content pre.board-code > code { flex: 1 1 auto; min-width: 0; overflow-x: auto; }
+.board-content pre.board-code > .board-copy { position: static; flex: 0 0 auto; margin-top: -4px; }
+/* Commands, and texts to hand to somebody, wrap so all of it can be read. The wrapping is only drawn: Copy takes the
+   element's text. Other blocks keep scrolling, since tables and drawings made of characters break when wrapped. */
+.board-content pre.board-code > code:is(.language-sh, .language-bash, .language-zsh, .language-shell, .language-console, .language-powershell) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* Settings → Help: a line to copy into a shell's startup file (`cwdHelp.ts`). */
+.help-snippet {
+  position: relative;
+  margin: 4px 0 0;
+  padding: 8px 10px 8px;
+  padding-right: 64px;
+  background: var(--board-code-bg);
+  border-radius: 6px;
+  /* The UI font, not a generic monospace: on a Japanese Windows the generic one can be a font that draws
+     the backslash as a yen sign, and these lines are full of backslashes. */
+  font-family: var(--ui-font-family);
+  font-size: calc(var(--ui-font-size) * 0.85);
+  line-height: 1.5;
+  color: var(--text-primary);
+  /* A long line wraps so all of it can be read without a scrollbar. The wrapping is only drawn: Copy takes
+     the text of the element, which is still one line. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.help-snippet code { font: inherit; background: none; padding: 0; }
+/* Always solid here: the line runs under the button, and a see-through button reads as garbled text. */
+.help-snippet .board-copy { opacity: 1; }
+.board-copy:hover { color: var(--text-primary); }
+.board-content pre code { background: none; padding: 0; }
+/* ```mermaid diagrams (`boardMermaid.ts`). The source text is hidden but kept (Copy copies it).
+   Shrunk to the board width, but not below 60% of the original (unreadable); beyond that, scroll sideways. */
+.board-content pre.board-mermaid { background: none; padding: 0 0 10px; } /* bottom space for the horizontal scrollbar */
+.board-content pre.board-mermaid > code { display: none; }
+.board-mermaid-figure svg {
+  display: block;
+  height: auto;
+  margin: 0 auto;
+  width: min(100%, var(--mermaid-width, 100%));
+  min-width: calc(var(--mermaid-width, 0px) * 0.6);
+}
+.board-mermaid-note { margin: -0.4em 0 1em; font-size: 0.9em; color: var(--board-muted); overflow-wrap: anywhere; }
+/* Images (`boardImage.ts`). Fit the board width, tall ones up to 70% of the window. Pressing shows them
+   window-sized. */
+.board-image-picture {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  margin: 0.3em 0;
+  border-radius: 6px;
+  cursor: zoom-in;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.board-image-note { display: block; font-size: 0.9em; color: var(--board-muted); overflow-wrap: anywhere; }
+.board-image-view {
+  position: fixed;
+  inset: 0;
+  z-index: 400; /* above the window buttons (300) */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+  background: rgba(0, 0, 0, 0.85);
+  cursor: zoom-out;
+}
+.board-image-view img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.board-content table { border-collapse: collapse; display: block; overflow-x: auto; }
+.board-content th, .board-content td { border: 1px solid var(--board-line); padding: 3px 8px; }
+.board-content blockquote { margin: 0.6em 0; padding-left: 10px; border-left: 3px solid var(--board-line); color: var(--board-muted); }
+.board-content ul, .board-content ol { padding-left: 1.4em; }
+.board-content li > input[type="checkbox"] { margin-right: 0.4em; }
+/* Short note below a settings row (when the typed font is not found). */
+.setting-row.setting-note { font-family: var(--ui-font-family); font-size: var(--ui-font-size); color: var(--text-muted); justify-content: flex-end; }
+#bg-scene-note { justify-content: flex-start; } /* continues the photo list laid out from the left */
+
+/* "Copied N characters" (`copyOnSelect.ts`): a small note bottom right. Not clickable, does not get in the way. */
+#copy-toast {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  z-index: 5;
+  pointer-events: none;
+  /* Same shape as the search field: a thin border of the scheme text color and a shadow on the terminal
+     background. */
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--term-bg, var(--bg-sheet-solid, #14161c));
+  color: var(--term-fg, var(--text-primary, #e2e8f0));
+  border: 1px solid color-mix(in srgb, var(--term-fg, #e2e8f0) 22%, transparent);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  font-family: var(--ui-font-family);
+  font-size: calc(var(--ui-font-size) * 0.9);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+#copy-toast.show { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { #copy-toast { transition: none; transform: none; } }
+

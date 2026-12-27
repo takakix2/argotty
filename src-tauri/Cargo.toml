@@ -1,0 +1,83 @@
+[package]
+name = "tauri-app"
+version = "0.5.10"
+description = "Argotty — a terminal"
+license = "Apache-2.0"
+authors = ["Navii Labs"]
+edition = "2021"
+
+# `argotty-board` (the board CLI) is a separate package; the reason is at the top of `board-cli/Cargo.toml`.
+[workspace]
+members = ["board-cli"]
+
+[lib]
+# The `_lib` suffix may seem redundant but it is necessary
+# to make the lib name unique and wouldn't conflict with the bin name.
+# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
+name = "tauri_app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+base64 = "0.22"
+tauri = { version = "2.12", features = [] }
+tauri-plugin-opener = "2"
+tauri-plugin-clipboard-manager = "2"
+tauri-plugin-updater = "2"
+# Markdown on the board (`board.rs`).
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+tokio = { version = "1.52.2", features = ["sync", "rt", "rt-multi-thread", "macros", "net", "time", "io-util", "signal"] }
+dirs = "6.0.0"
+# Replaces the settings file without tearing it (`src/atomic_io.rs`).
+atomicwrites = "0.4.4"
+# Claude's memory sync (`memory.rs`): the library shared with the `navii-sync` command. Vendored under
+# `vendor/navii-sync` (in a git checkout it is a submodule: `git submodule update --init`).
+navii-sync = { path = "../vendor/navii-sync/client" }
+# The app holds no shell of its own: the user's shell (bash / zsh / fish ...) runs inside a PTY.
+portable-pty = "0.9.0"
+# Carries space contents to and from R2 (`space.rs`, using signed URLs) and hashes them (`space_fs.rs`).
+# No new supply chain: reqwest 0.13 / rustls 0.23 / sha2 are already in Cargo.lock via the updater and tauri.
+# TLS is set up like the updater (`rustls-no-provider`, then install the ring provider before use).
+reqwest = { version = "0.13", default-features = false, features = ["stream", "rustls-no-provider", "system-proxy"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+sha2 = "0.10"
+tokio-util = { version = "0.7", features = ["io"] }
+futures-util = { version = "0.3", default-features = false }
+tauri-plugin-drag = "2.1"
+# Files on the OS clipboard (the space tab: copy to a file manager, paste from one).
+tauri-plugin-clipboard-x = "2.0.1"
+# Under it, read directly: whether the files on the clipboard were Cut in a file manager (`space.rs`).
+clipboard-rs = "0.3.3"
+# The space's log (`space_log.rs`, shared with the board CLI): local time with its offset, and this computer's name.
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+gethostname = "1"
+
+[dev-dependencies]
+tempfile = "3.27.0"
+
+# Whether to open the first pane in `$HOME` (`launched_by_desktop_shell` in `pty/launch.rs`): the parent process's name is looked up with ToolHelp.
+# No new supply chain: `windows-sys` 0.61 is already in Cargo.lock via tauri / wry.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Diagnostics_ToolHelp"] }
+
+# Frameless macOS: cornerRadius on the WKWebView layer rounds the window's two bottom corners.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+# Name of the foreground process of a PTY (`process_name` / `proc_name` in `pty/process.rs`).
+libc = "0.2"
+
+# Linux (WebKitGTK): in setup, restore the IME preedit wry turns off unconditionally (the Linux section of `lib.rs`).
+# `input_method_context()` needs the feature `v2_28` (wry itself enables `v2_40`).
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = { version = "2.0.2", features = ["v2_28"] }
+# Ask GTK for the window size directly (`window_size.rs`): tao's `inner_size()` includes shadow and border on Wayland.
+gtk = "0.18"
+# AppImage: CLOEXEC on inherited fds and signals to WebKit children (`appimage.rs`).
+libc = "0.2"
+# Moves pane shells into their own systemd scope (`pane_scope.rs`). The version tauri-plugin-opener already pulls.
+zbus = { version = "5", default-features = false, features = ["blocking-api", "async-io"] }

@@ -1,0 +1,380 @@
+/* ─── Tab Bar ───────────────────────────────────────── */
+#tab-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--bar-h, 36px);
+  padding: 0 var(--corner-inset);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: calc(8px + env(safe-area-inset-left, 0px));
+  padding-right: calc(8px + env(safe-area-inset-right, 0px));
+  background: var(--bg-bar);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  /* The bar itself does not scroll. Horizontal scrolling is confined to the inner .tab-scroll, so .tab-actions
+     (menu, gear) always stay at the right end. */
+  overflow: hidden;
+}
+
+/* Inner container where only the tab row scrolls. It takes all the free space of the bar; tabs share it equally
+   (flex of `.tab-item`). When they overflow at the minimum width, min-width:0 + overflow-x scroll just the
+   middle (new tab, menu and gear are shrink:0, always visible). Hardly any plain empty area remains, so the
+   window is dragged by pressing a tab and moving (`tabs.ts`). */
+.tab-scroll {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none; /* Firefox */
+}
+.tab-scroll::-webkit-scrollbar { display: none; }
+
+/* ── Terminal scrollbar: a thin translucent overlay like native terminals ──
+   xterm.js always reserves a gutter with `.xterm-viewport { overflow-y: scroll }`, so an empty terminal shows a
+   bar. Idle, the thumb is transparent; it appears faintly on hover or wheel scroll. The track is transparent and
+   the thumb neutral gray to fit dark and light. */
+.xterm-viewport {
+  /* xterm.js's default overflow-y:scroll reserves the gutter even with no content; auto creates the bar only when
+     content overflows. */
+  overflow-y: auto !important;
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: transparent transparent;
+}
+.xterm-viewport::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+  background: transparent;
+}
+/* Make track/button/corner of legacy scrollbars fully transparent, or a bar stays idle on short terminals. */
+.xterm-viewport::-webkit-scrollbar-track,
+.xterm-viewport::-webkit-scrollbar-track-piece,
+.xterm-viewport::-webkit-scrollbar-corner { background: transparent; }
+.xterm-viewport::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.xterm-viewport::-webkit-scrollbar-thumb {
+  /* border + padding-box makes it look thinner (5px thumb in a 9px gutter). */
+  background: transparent; /* invisible when idle */
+  border: 2px solid transparent;
+  border-radius: 5px;
+  background-clip: padding-box;
+}
+.xterm-viewport:hover { scrollbar-color: rgba(128, 128, 128, 0.4) transparent; }
+.xterm-viewport:hover::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.4);
+  background-clip: padding-box;
+}
+.xterm-viewport:hover::-webkit-scrollbar-thumb:hover {
+  background: rgba(128, 128, 128, 0.6);
+  background-clip: padding-box;
+}
+
+/* ── Frameless desktop: window control chips (close / minimize / maximize) ──
+   Replaces the OS buttons lost with decorations:false. tab-bar creates its own stacking context with
+   backdrop-filter and would keep the chips below the settings overlay (z-index 100), so the chips live in their
+   own fixed layer directly under body, z-index 300, above every overlay (`mountWindowControls`, on Windows and
+   Linux; macOS uses its traffic lights). The layer itself is pointer-events:none, so clicks outside the buttons
+   pass to the tab-bar drag region (the window can be grabbed even at the edge). */
+#window-controls-layer {
+  position: fixed;
+  top: 0;
+  height: var(--bar-h, 36px); /* matches the tab-bar height */
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  z-index: 300; /* above the settings overlay (100) */
+  pointer-events: none;
+}
+#window-controls-layer.wc-mac { left: 0; }
+#window-controls-layer.wc-pc { right: 0; }
+.window-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  pointer-events: auto; /* make only the buttons clickable again */
+}
+/* ── Drag handle fixed at the top left of the window ──
+   Stays on screen even if the window grows past it, and above the settings overlay (z-index 300). */
+#titlebar-drag-pad {
+  position: fixed;
+  top: 0;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 300;
+  cursor: grab;
+  pointer-events: auto;
+}
+#titlebar-drag-pad:active { cursor: grabbing; }
+/* mac: right of the chips (left 104px) / PC: the chips are on the right, so at the left edge. */
+#titlebar-drag-pad.wc-mac { left: 104px; width: 64px; }
+/* There is no drag pad on PC: an empty area reserved at the left edge looks like tabs that are not aligned
+   left. The window is grabbed by the plain area of the tab bar (`data-tauri-drag-region` in `tabs.ts`, and
+   `installTitlebarDrag` in `windowControls.ts` where the attribute has no effect) or by the settings header
+   (`installSettingsHeaderDrag`). */
+
+/* Padding on the tab-bar side:
+   - mac: room for the native traffic lights (top left with titleBarStyle=Transparent, about 78px).
+   - PC (Win/Linux): reserve the window control chips on the right. */
+.platform-desktop.platform-mac #tab-bar { padding-left: 78px; }
+/* PC reserves nothing on the left: tabs start from the plain left padding of `#tab-bar` (8px).
+   Tabs and buttons are slimmer than on mac: the bar stays 36px, buttons are 26px with 2px gaps (28px between
+   centers). The 92px reserved on the right (8px layer padding + 3 buttons of 82px) puts the gear center
+   28px from the minimize center. Recompute if the button width or gap changes.
+   mac is left alone (the traffic light position depends on the bar height). */
+html.platform-desktop:not(.platform-mac) { --bar-h: 36px; }
+.platform-desktop:not(.platform-mac) #tab-bar { padding-right: 92px; }
+/* 3px more on top: the bar is 36 + 3 = 39px, with 6px above the tabs and 3px below. The top right button layer
+   is lowered by the same amount so that centers match the tabs. */
+.platform-desktop:not(.platform-mac) #tab-bar { padding-top: 3px; }
+#window-controls-layer.wc-pc { padding-top: 3px; }
+.platform-desktop:not(.platform-mac) #tab-bar .tab-settings { width: 26px; height: 26px; }
+.platform-desktop:not(.platform-mac) #tab-bar .tab-add { width: 26px; height: 26px; }
+/* Keep 5px above and below in the tab and tighten the line height to leave a gap from the bar (the default
+   line-height can exceed 20px depending on the font, making tabs fat). 18 + 5x2 + border 2 = 30px.
+   Fix in px, not as a multiplier: the tab font size is a setting, and 1.3x at 16px would give 20.8 and squash the
+   gap to 1px. */
+.platform-desktop:not(.platform-mac) #tab-bar .tab-item { line-height: 18px; }
+.win-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px; /* same as menu and gear (.tab-settings on PC): everything 28px apart center to center */
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted, #8a8f99);
+  font-size: 15px; /* same size as the board's close button */
+  line-height: 1;
+  cursor: pointer;
+  -webkit-app-region: no-drag; /* excluded from WebKit's drag region (safety) */
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.win-btn:hover {
+  background: var(--bg-hover, rgba(255, 255, 255, 0.08));
+  color: var(--text, #e6e6e6);
+}
+.win-close:hover {
+  background: #e81123;
+  color: #fff;
+}
+
+/* On desktop the whole tab bar is the title bar and draggable; use the default cursor over empty area. */
+.platform-desktop #tab-bar {
+  cursor: default;
+}
+
+/* desktop: the settings panel header is a window drag handle (the window can be moved while in settings). In
+   addition to the handle bar, a grab cursor shows it; buttons keep the default cursor. */
+.platform-desktop .sheet-header { cursor: grab; }
+.platform-desktop .sheet-header:active { cursor: grabbing; }
+.platform-desktop .sheet-header button { cursor: pointer; }
+
+/* ─── Settings window (desktop, `index.html?view=settings`) ──────────────────────────
+   The settings panel is the window content (not a covering sheet).index.html is shared with the terminal
+   window, so elements that do not belong here (tab strip, terminal, footer) remain as empty boxes and are
+   collapsed here. The layout itself is the existing full desktop view (left nav at min-width:601px). */
+.view-settings #tab-bar,
+.view-settings #terminal-container,
+.view-settings #pane-status { display: none !important; }
+#pane-status.hidden { display: none; } /* hidden from the menu (`toggleFooter` in `panes.ts`) */
+/* The settings window's title bar is this header on every OS (settingsWindow.ts: Overlay on mac, frameless
+   elsewhere), so it repaints with the content when the scheme changes. Closing is done by the traffic lights
+   (mac) or the chips top right (others), so the header's × is hidden. Dragging is `installSettingsHeaderDrag`
+   in windowControls.ts. */
+.view-settings .sheet-header {
+  margin-bottom: 0;
+  padding: 0 92px; /* symmetric with the chips on the right (92px) to center the title; also fits mac's traffic lights (about 70px) */
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.view-settings .sheet-title-row { height: var(--bar-h, 36px); padding: 3px 0 0; } /* the top 3px matches the top right button layer */
+.view-settings.platform-mac .sheet-title-row { height: 32px; padding: 0; } /* aligned with the traffic light center (16px from top) */
+.view-settings #settings-close-btn { display: none; }
+/* Sub pages (About / Credits) are reached from settings, so the button is a back chevron at the top left, not
+   a ×: a × would sit next to the window's close button, and a mis-press would close the settings window.
+   The header has wide side padding, so the chevron is positioned from the header edge, not from the title row. */
+.view-settings .subsheet-header { position: relative; }
+.view-settings .subsheet-header .sheet-title-row { position: static; }
+.view-settings .subsheet-header .sheet-back-btn {
+  right: auto;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+}
+.view-settings.platform-mac .subsheet-header .sheet-back-btn { left: 78px; } /* traffic lights are top left */
+/* The sheet's slide-in and fade are for "covering"; opening a window is already the transition, so they are
+   removed. The blur (backdrop-filter) is for seeing the terminal below, which the settings window does not have;
+   WebKit also draws it as a GPU compositing layer, which can flash a black frame while the window opens. So it is
+   removed and the background is opaque: `--bg-sheet-solid`, because the translucent `--bg-sheet` would let
+   body show through without the blur. */
+.view-settings #settings-sheet {
+  animation: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--bg-sheet-solid);
+}
+
+/* Fixed action area (menu and gear). margin-left:auto absorbs free width and pushes it to the far right. */
+.tab-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.tab-item {
+  /* Share equally (flex-basis 0). Not narrower than the minimum; beyond that .tab-scroll scrolls. */
+  flex: 1 1 0;
+  min-width: 96px;
+  position: relative; /* to place the × at either end (.tab-close) */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  /* Leave room for the × on both sides, so the name stays centered and does not overlap the × on hover. */
+  padding: 5px 30px;
+  border-radius: 6px;
+  /* A subtle background and border so inactive tabs also look like chips (numbers alone do not read as tabs).
+     The active one is overridden below. */
+  background: var(--bg-control);
+  border: 1px solid var(--border-medium);
+  color: var(--text-muted);
+  font-family: var(--ui-font-family);
+  /* UI chrome text size (--ui-font-size). */
+  font-size: var(--ui-font-size);
+  font-weight: 500;
+  cursor: default; /* keep the arrow (same as desktop tabs) */
+  white-space: nowrap;
+  transition: all 0.15s ease;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The name (location). When it does not fit, cut the left with `…`, since the last directory name matters.
+   The outer box is rtl so the ellipsis goes left, and the content (`.tab-label-text` dir=ltr) stays ltr. */
+.tab-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+}
+.tab-label-text {
+  unicode-bidi: isolate;
+}
+/* The ship on a tab whose location is not known yet (`shipIcon.ts`). `hidden` does not work when display is
+   overridden, so say it explicitly. */
+.tab-ship {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+/* The ship sits low in its frame (`shipIcon.ts`), which suits it alone; next to a name, lift it onto the line. */
+.tab-ship:has(+ .tab-label:not([hidden])) {
+  transform: translateY(-0.15em);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tab-label.arrived {
+    animation: tab-label-arrive 0.25s ease-out;
+  }
+}
+@keyframes tab-label-arrive {
+  from {
+    opacity: 0;
+  }
+}
+.tab-ship[hidden],
+.tab-label[hidden] {
+  display: none;
+}
+
+.tab-item:hover {
+  background: var(--bg-control);
+  color: var(--text-subtle);
+}
+
+.tab-item.active {
+  background: var(--bg-control);
+  /* A slightly stronger neutral border marks it. No accent underline (noisy on desktop). */
+  border-color: var(--border-btn);
+  color: var(--text-primary);
+}
+
+.tab-close {
+  /* At the end (left on mac, right elsewhere), shown only on the hovered tab. Space is reserved so the name
+     does not move. */
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  margin-top: -12px;
+  opacity: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-tab-inactive);
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  /* No tap delay on touch screens. */
+  touch-action: manipulation;
+  transition: all 0.12s ease;
+}
+
+/* On hover, the same faint background as the other bar buttons (new tab, menu); red is too loud. */
+@media (hover: hover) {
+  #tab-bar .tab-close:hover {
+    background: color-mix(in srgb, var(--term-fg, #e2e8f0) 12%, transparent);
+    color: var(--term-fg, var(--text-primary));
+  }
+}
+
+/* At the left end, like native macOS tabs. */
+.platform-mac .tab-close {
+  right: auto;
+  left: 4px;
+}
+.tab-item:hover .tab-close,
+.tab-close:focus-visible {
+  opacity: 1;
+}
+
+/* Press feedback for tap/click (fires reliably on touch too). */
+#tab-bar .tab-close:active {
+  background: color-mix(in srgb, var(--term-fg, #e2e8f0) 22%, transparent);
+  color: var(--term-fg, var(--text-primary));
+  transform: scale(0.9);
+}
+
+.tab-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0; /* the browser's own 6px left the icon no room and squeezed it on Windows and Linux */
+  border: 1px solid var(--border-medium);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 18px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.12s ease;
+}
+

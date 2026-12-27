@@ -1,0 +1,29 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Capability for the main window and the settings window",
+  "windows": ["main", "settings"],
+  "permissions": [
+    "core:default",
+    "core:webview:allow-create-webview-window",
+    "core:window:allow-set-focus",
+    "core:window:allow-show",
+    "core:window:allow-set-size",
+    "core:window:allow-inner-size",
+    "core:window:allow-outer-size",
+    "core:window:allow-close",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-is-maximized",
+    "core:window:allow-start-dragging",
+    "core:window:allow-current-monitor",
+    "core:window:allow-request-user-attention",
+    "clipboard-manager:allow-read-text",
+    "clipboard-manager:allow-write-text",
+    "drag:default",
+    "clipboard-x:allow-write-files",
+    "clipboard-x:allow-read-files",
+    "clipboard-x:allow-has-files",
+    "clipboard-x:allow-clear"
+  ]
+}

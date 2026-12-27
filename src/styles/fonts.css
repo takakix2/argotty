@@ -1,0 +1,35 @@
+/* ─── Bundled terminal font (Sarasa Term J, subset) ───
+   Monospace CJK. ASCII and CJK come from the same font, so CJK is exactly twice the width of ASCII and
+   matches xterm's cell grid.
+   Subset: Latin + kana/symbols + box drawing/blocks/shapes + CJK unified (U+4E00-9FFF) + full-width and
+   half-width forms. Emoji fall back to the OS standard. */
+/* Nerd Font symbols (icons): the marks of starship / lazygit / eza in the terminal and the branch mark in the
+   footer. Limited to the private use area with unicode-range: the font also has a few glyphs outside it
+   (arrows, menu, heart, lightning), which would change the look of prompt glyphs. Origin and license are in
+   `public/fonts/README.md`. */
+@font-face {
+  font-family: "Symbols Nerd Font Mono";
+  src: url("/fonts/SymbolsNerdFontMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+E000-F8FF, U+F0000-FFFFD, U+100000-10FFFD;
+}
+@font-face {
+  font-family: "Sarasa Term J";
+  src: url("/fonts/SarasaTermJ-Regular.subset.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+/* Bold is a light subset (~26KB) with real glyphs for half-width only (Latin, symbols, box drawing). Bold is
+   mostly needed for ASCII (prompts, bright colors); CJK bold is rare and is synthesized from the 400 face to
+   keep the size down. */
+@font-face {
+  font-family: "Sarasa Term J";
+  src: url("/fonts/SarasaTermJ-Bold.subset.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+

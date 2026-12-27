@@ -1,0 +1,7 @@
+{
+  "before": "# Board\n\nshared\n\n## ① ~/a <!-- pane:shell-1 -->\n- one's notes\n\n## ② ~/b <!-- pane:shell-2@2 -->\n- two's notes\n",
+  "id": "shell-2@2",
+  "body": "",
+  "after": "# Board\n\nshared\n\n## ① ~/a <!-- pane:shell-1 -->\n- one's notes\n\n## ② ~/b <!-- pane:shell-2@2 -->\n\n",
+  "get": ""
+}

@@ -1,0 +1,25 @@
+[package]
+name = "navii-sync"
+version = "0.1.0"
+edition = "2021"
+description = "Keeps folders of Markdown in step between one account's machines, end-to-end encrypted."
+license = "Apache-2.0"
+
+[dependencies]
+aes-gcm = "0.10"
+argon2 = "0.5"
+base64 = "0.22.1"
+chrono = "0.4"
+fs2 = "0.4"
+gethostname = "0.5"
+getrandom = "0.2"
+hmac = "0.12"
+reqwest = { version = "0.12", features = ["blocking", "rustls-tls", "json"], default-features = false }
+rpassword = "7"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+tungstenite = { version = "0.24", features = ["rustls-tls-webpki-roots"] }
+
+[target.'cfg(windows)'.dependencies]
+junction = "1"

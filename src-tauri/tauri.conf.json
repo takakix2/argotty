@@ -1,0 +1,65 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Argotty",
+  "mainBinaryName": "argotty",
+  "identifier": "com.argotty.desktop",
+  "build": {
+    "beforeDevCommand": "bun run dev",
+    "devUrl": "http://localhost:1428",
+    "beforeBuildCommand": "bun run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Argotty",
+        "backgroundColor": "#0A0A0B",
+        "width": 1024,
+        "height": 720,
+        "minWidth": 480,
+        "minHeight": 320,
+        "decorations": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "shortDescription": "A terminal that runs your own shell",
+    "publisher": "Navii Labs",
+    "copyright": "© Navii Labs",
+    "category": "Utility",
+    "icon": [
+      "icons/32x32.png",
+      "icons/64x64.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "linux": {
+      "deb": {
+        "desktopTemplate": "linux/argotty.desktop.hbs"
+      },
+      "rpm": {
+        "desktopTemplate": "linux/argotty.desktop.hbs"
+      }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://updates.navii.online/argotty/{{target}}-{{arch}}/latest.json"
+      ],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQyMzdBMzlFM0UyOTlBMUIKUldRYm1paytucU0zUW5zTWZjNWVvbWhpTlR5NkdIUFpLY2NvYWp2UmZOUU5JVzlJb2VKaDhvTmcK"
+    }
+  }
+}

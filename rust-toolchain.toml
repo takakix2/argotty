@@ -1,0 +1,18 @@
+# The toolchain this repository builds with, so that every machine uses the same one.
+#
+# Clippy lints differ between versions, and an older one can reject code a newer one accepts. With
+# unaligned versions, one person can push what another cannot commit.
+#
+# rustup looks for `rust-toolchain.toml` in the ancestors of the current directory, not next to the
+# manifest (same search as `.cargo/config.toml`). One file is needed per repository.
+#
+# `targets` is deliberately not listed: targets depend on the machine, and listing them would make every
+# machine download all of them. The pinned toolchain is installed separately from `stable`, so it does
+# not inherit targets added there: run `rustup target add …` once per machine for the targets it needs.
+#
+# `components` is needed: the pre-commit hook skips checks when clippy is missing.
+#
+# The pin aligns versions; it does not make a built binary say which toolchain built it.
+[toolchain]
+channel = "1.98.1"
+components = ["clippy", "rustfmt"]

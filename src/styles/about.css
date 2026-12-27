@@ -1,0 +1,226 @@
+/* ── Diagnostics block for bug reports ─────────────────────────────
+   Selecting a range by hand is awkward, so one button copies the whole block to the clipboard. */
+.settings-diag-box {
+  background: var(--bg-row);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.settings-diag {
+  margin: 0;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: calc(var(--ui-font-size) - 2px);
+  line-height: 1.6;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  /* Do not break inside words (`break-all` cuts them in the middle). Only a single word that does not fit (a long
+     hash) breaks anywhere. */
+  overflow-wrap: anywhere;
+}
+
+.settings-diag-copy {
+  font-family: var(--ui-font-family);
+  font-size: calc(var(--ui-font-size) - 1px);
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.settings-diag-copy:hover {
+  border-color: var(--accent);
+}
+
+/* One line right under the diagnostics box. */
+.settings-help-hint-always {
+  margin: 8px 2px 0;
+  font-family: var(--ui-font-family);
+  font-size: calc(var(--ui-font-size) - 1px);
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* ─── Sub pages inside settings (full screen views) ────────────────────
+   Each page avoids the safe area itself.
+   There are two: `#about-overlay` (version info) and `#licenses-overlay` (Credits). Stacking order matters:
+   Credits opens from About, so `#licenses-overlay` must be on top:
+       #settings-overlay (100) < #about-overlay (105) < #licenses-overlay (110)
+   Without this, opening Credits puts it behind About and it looks as if it did not open. */
+#about-overlay,
+#licenses-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 110; /* above #settings-overlay (100) */
+  display: flex;
+  flex-direction: column;
+  /* `--bg-sheet-solid`, not `--bg-sheet`: the latter is 4% transparent and is paired with a `backdrop-filter`
+     blur on the settings sheet; without the blur the page behind shows as a faint ghost. Not `--bg-app`
+     (nearly black), or the color jumps when opening it from the settings sheet. Both sheet colours are derived
+     from `--bg-sheet-rgb`, so they cannot diverge. */
+  background: var(--bg-sheet-solid, #161920);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+#about-overlay { z-index: 105; }   /* above the settings sheet, below Credits */
+/* The About text. Unlike Credits (hundreds of sections) it is short: no folding or lazy loading. */
+#about-body {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px;
+  box-sizing: border-box;
+}
+#about-overlay.hidden,
+#licenses-overlay.hidden {
+  display: none;
+}
+/* Title + close button. The meaning of `justify-content` depends on the number of children: with a single child
+   `space-between` puts it at the left edge, so check the remaining rule when adding or removing elements. */
+.subsheet-header {
+  /* The markup reuses the settings sheet header (`.sheet-header > .sheet-title-row`), so the title centering and
+     the close button position come from the same rules; `right` of `.sheet-close-btn` assumes that nesting.
+     Only the difference as a flex child of the overlay is here. */
+  flex: 0 0 auto;
+}
+/* The entry says "Open-source licenses" and this heading "Credits": different words, so the bar can keep naming
+   the page. The heading uses `.sheet-title`. */
+#licenses-body {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0; /* keeps a flex child from growing past its parent */
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 12px 12px;
+  box-sizing: border-box;
+  background: var(--bg-row);
+}
+
+/* One row per package, folded (like `chrome://credits`), the first level listing the crate names. Content inside
+   a closed `<details>` is not laid out; putting everything in one `<pre>` stalled the thread for seconds.
+   `content-visibility` is not used: it needs Safari 18, and its estimated height would apply to folded rows
+   too and make the scrollbar lie. Folding works the same in every engine. */
+.licenses-pkg {
+  border-bottom: 1px solid var(--border-subtle);
+}
+.licenses-pkg > summary {
+  cursor: pointer;
+  padding: 10px 2px;
+  font-family: var(--ui-font-family);
+  font-size: calc(var(--ui-font-size) - 1px);
+  color: var(--text-primary);
+  user-select: none;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.licenses-pkg-name {
+  font-weight: 600;
+}
+/* SPDX is secondary: long declarations shrink here rather than push out the name. */
+.licenses-pkg-spdx {
+  color: var(--text-subtle);
+  font-size: calc(var(--ui-font-size) - 3px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+/* Source link. A button, not `<a href>`: navigating inside the WebView would leave the app. */
+.licenses-link {
+  display: block;
+  margin: 0 2px 6px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--accent, #7dd3fc);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: calc(var(--ui-font-size) - 3px);
+  text-align: left;
+  word-break: break-all;
+  cursor: pointer;
+}
+.licenses-copyright {
+  margin: 0 2px 6px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: calc(var(--ui-font-size) - 3px);
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+/* "Show license" inside a package: indented one level. */
+.licenses-pkg > .licenses-sec {
+  margin-left: 12px;
+  border-bottom: none;
+}
+
+/* The bundle at the end: crates that ship without license text. */
+.licenses-group {
+  border-bottom: 1px solid var(--border-subtle);
+}
+.licenses-group > summary {
+  cursor: pointer;
+  padding: 12px 2px;
+  font-family: var(--ui-font-family);
+  font-size: var(--ui-font-size);
+  font-weight: 600;
+  color: var(--text-primary);
+  user-select: none;
+}
+/* Sections inside the bundle are indented one level. Only the sections directly under it lose their border
+   (it would double the bundle's). */
+.licenses-group > .licenses-sec {
+  margin-left: 12px;
+}
+.licenses-group > .licenses-sec:last-child {
+  border-bottom: none;
+}
+
+.licenses-sec {
+  border-bottom: 1px solid var(--border-subtle);
+}
+.licenses-sec > summary {
+  cursor: pointer;
+  padding: 10px 2px;
+  font-family: var(--ui-font-family);
+  font-size: calc(var(--ui-font-size) - 1px);
+  color: var(--text-secondary);
+  user-select: none;
+}
+/* Text body: wraps so long URLs and separator lines do not stretch sideways in narrow windows. */
+.licenses-sec > pre {
+  margin: 0;
+  padding: 0 2px 10px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: calc(var(--ui-font-size) - 3px);
+  line-height: 1.5;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+/* Loading / failure line. Never show failure as blank, which reads as "no license". Removed on success. */
+.licenses-status {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 8px 12px;
+  font-family: var(--ui-font-family);
+  font-size: calc(var(--ui-font-size) - 1px);
+  color: var(--text-muted);
+}
+.licenses-status.hidden {
+  display: none;
+}
+

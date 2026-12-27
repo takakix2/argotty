@@ -1,0 +1,9 @@
+# Rain: thin streaks that fall straight and fast.
+type = "backdrop"
+label = { en = "Rain", ja = "雨" }
+shape = "streak"
+color = "#f0f5ff"
+count = 48
+size = [14, 26]
+duration = [0.8, 1.4]
+opacity = [0.12, 0.3]

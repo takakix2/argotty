@@ -1,0 +1,18 @@
+{
+  "app": {
+    "windows": [
+      {
+        "title": "Argotty",
+        "backgroundColor": "#00000000",
+        "transparent": true,
+        "width": 1024,
+        "height": 720,
+        "minWidth": 480,
+        "minHeight": 320,
+        "decorations": false,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "roundTrips": false,
+  "head": "lead\n### three <!-- pane:x -->\n## spaced <!-- pane: y -->\n## words <!-- pane:a b -->\n##tight <!-- pane:z -->",
+  "sections": [
+    {
+      "id": "t",
+      "closed": false,
+      "title": "tight",
+      "body": "body of t"
+    },
+    {
+      "id": "u",
+      "closed": true,
+      "title": "two <!-- note -->",
+      "body": ""
+    },
+    {
+      "id": "v",
+      "closed": false,
+      "title": "crlf",
+      "body": "line\r"
+    },
+    {
+      "id": "empty",
+      "closed": false,
+      "title": "",
+      "body": ""
+    }
+  ]
+}

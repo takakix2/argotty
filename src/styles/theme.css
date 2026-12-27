@@ -1,0 +1,207 @@
+/* ─── CSS Custom Properties (UI Theme) ─────────────── */
+:root {
+  /* Keeps the controls in the top right corner (the terminal's gear and the settings sheet's close button)
+     in the same place; if they drift, clicking where you opened does not close. The close button is relative
+     to .sheet-title-row, whose parent .sheet-header has side padding, so that padding is taken back to sit
+     --corner-inset from the right edge. */
+  --corner-inset: 8px;
+  --sheet-side-padding: 20px;
+
+  /* Text size of the UI chrome (tabs, footer, settings). A slider can override it on
+     document.documentElement. Theme independent, so only in the base :root. */
+  --ui-font-size: 14px;
+  /* Font family of the UI chrome (tabs, footer, settings). Same Sarasa Term J as the terminal; glyphs it lacks
+     fall back to the system monospace. Theme independent, so only in the base :root. */
+  --ui-font-family: "Symbols Nerd Font Mono", "Sarasa Term J", ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  /* Common width of the controls in the right column of the settings panel (select / button). Rows align on
+     the right, so equal widths also align the left edges, and the box does not move when the value changes.
+     It has to fit the longest value (a test checks the selects). */
+  --settings-control-width: 11rem;
+
+  /* Box height of the controls in the right column. An explicit height, because with padding alone font
+     metrics make buttons slightly lower than selects. It also sets the label position in rows with stacked
+     controls. */
+  --settings-control-height: 34px;
+
+  /* Backgrounds */
+  --bg-app: #0A0A0B;
+  --bg-bar: rgba(16, 18, 24, 0.94);
+  /* The sheet color lives in one place (`--bg-sheet-rgb`); the translucent (frosted) and opaque (full screen
+     subpage) versions are both derived from it, so they cannot drift apart. */
+  --bg-sheet-rgb: 22, 25, 32;
+  --bg-sheet: rgba(var(--bg-sheet-rgb), 0.96);
+  --bg-sheet-solid: rgb(var(--bg-sheet-rgb));
+  --bg-row: rgba(255, 255, 255, 0.04);
+  --bg-input: rgba(0, 0, 0, 0.3);
+  --bg-control: rgba(255, 255, 255, 0.06);
+
+  /* Text */
+  --text-primary: #e2e8f0;
+  --text-secondary: #cbd5e1;
+  --text-muted: #64748b;
+  --text-subtle: #94a3b8;
+  --text-tab-inactive: #475569;
+  /* Headings (`.section-label` / `.shortcut-group`). Dark themes keep a subtle gray; light ones make them
+     darker than the items. */
+  --text-heading: var(--text-muted);
+
+  /* Borders */
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-medium: rgba(255, 255, 255, 0.08);
+  --border-input: rgba(255, 255, 255, 0.1);
+  --border-btn: rgba(255, 255, 255, 0.15);
+
+  /* Controls */
+  --toggle-off: rgba(255, 255, 255, 0.1);
+  --toggle-knob: #e2e8f0;
+  --toggle-knob-on: #0a0a0b;
+  --slider-track: rgba(255, 255, 255, 0.1);
+  --slider-border: #0a0a0b;
+  --select-option-bg: #1e293b;
+  --sheet-handle: rgba(255, 255, 255, 0.2);
+  --backdrop-bg: rgba(0, 0, 0, 0.5);
+  --placeholder: rgba(255, 255, 255, 0.25);
+
+  /* Accent (theme independent) */
+  --accent: #a3e635;
+
+  color-scheme: dark;
+}
+
+/* ─── Light Theme ──────────────────────────────────── */
+[data-theme="light"] {
+  --bg-app: #f8fafc;
+  --bg-bar: rgba(241, 245, 249, 0.94);
+  --bg-sheet-rgb: 255, 255, 255;
+  --bg-sheet: rgba(var(--bg-sheet-rgb), 0.96);
+  --bg-sheet-solid: rgb(var(--bg-sheet-rgb));
+  --bg-row: rgba(0, 0, 0, 0.03);
+  --bg-input: rgba(0, 0, 0, 0.04);
+  --bg-control: rgba(0, 0, 0, 0.05);
+
+  --text-primary: #334155; /* one step lighter than near black */
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --text-subtle: #64748b;
+  --text-tab-inactive: #94a3b8;
+  --text-heading: var(--text-primary); /* darker than items (--text-secondary) */
+
+  --border-subtle: rgba(0, 0, 0, 0.06);
+  --border-medium: rgba(0, 0, 0, 0.08);
+  --border-input: rgba(0, 0, 0, 0.12);
+  --border-btn: rgba(0, 0, 0, 0.15);
+
+  --toggle-off: rgba(0, 0, 0, 0.1);
+  --toggle-knob: #ffffff;
+  --toggle-knob-on: #ffffff;
+  --slider-track: rgba(0, 0, 0, 0.1);
+  --slider-border: #ffffff;
+  --select-option-bg: #ffffff;
+  --sheet-handle: rgba(0, 0, 0, 0.2);
+  --backdrop-bg: rgba(0, 0, 0, 0.3);
+  --placeholder: rgba(0, 0, 0, 0.3);
+
+  /* lime #a3e635 looks washed out on light backgrounds: use a darker, readable lime */
+  --accent: #4d7c0f;
+
+  color-scheme: light;
+}
+
+/* ─── System Theme (follows OS preference) ─────────── */
+@media (prefers-color-scheme: light) {
+  [data-theme="system"] {
+    --bg-app: #f8fafc;
+    --bg-bar: rgba(241, 245, 249, 0.94);
+    --bg-sheet-rgb: 255, 255, 255;
+    --bg-sheet: rgba(var(--bg-sheet-rgb), 0.96);
+    --bg-sheet-solid: rgb(var(--bg-sheet-rgb));
+    --bg-row: rgba(0, 0, 0, 0.03);
+    --bg-input: rgba(0, 0, 0, 0.04);
+    --bg-control: rgba(0, 0, 0, 0.05);
+
+    --text-primary: #334155; /* same value as [data-theme="light"] above (the light side of System) */
+    --text-secondary: #475569;
+    --text-muted: #94a3b8;
+    --text-subtle: #64748b;
+    --text-tab-inactive: #94a3b8;
+    --text-heading: var(--text-primary);
+
+    --border-subtle: rgba(0, 0, 0, 0.06);
+    --border-medium: rgba(0, 0, 0, 0.08);
+    --border-input: rgba(0, 0, 0, 0.12);
+    --border-btn: rgba(0, 0, 0, 0.15);
+
+    --toggle-off: rgba(0, 0, 0, 0.1);
+    --toggle-knob: #ffffff;
+    --toggle-knob-on: #ffffff;
+    --slider-track: rgba(0, 0, 0, 0.1);
+    --slider-border: #ffffff;
+    --select-option-bg: #ffffff;
+    --sheet-handle: rgba(0, 0, 0, 0.2);
+    --backdrop-bg: rgba(0, 0, 0, 0.3);
+    --placeholder: rgba(0, 0, 0, 0.3);
+
+    /* lime #a3e635 looks washed out on light backgrounds: use a darker, readable lime */
+    --accent: #4d7c0f;
+
+    color-scheme: light;
+  }
+}
+
+/* ─── Painting with the color scheme (settings window, menus, dialogs) ─────────────────
+   UI colors are mixed from the scheme's background (`--term-bg`) and text (`--term-fg`), like the board
+   cards (`#board`). `applyUITheme` sets `data-scheme-chrome`, except for schemes whose text and background
+   lack contrast, which keep the gray light/dark sets above. Only variables are replaced here.
+   The accent (`--accent`) is not replaced: scheme cursor colors are often gray and the selected pane's border
+   would disappear. Toggle knobs (`--toggle-knob*`) stay with the light/dark sets. */
+html[data-scheme-chrome] {
+  --bg-app: var(--term-bg);
+  --bg-bar: var(--term-bg);
+  /* The sheet backgrounds (`--bg-sheet` / `--bg-sheet-solid`) come from `--bg-sheet-rgb`, set by
+     `applyUITheme`, so they are not written here. */
+  --bg-row: color-mix(in srgb, var(--term-fg) 4%, transparent);
+  --bg-input: color-mix(in srgb, var(--term-fg) 3%, transparent);
+  --bg-control: color-mix(in srgb, var(--term-fg) 6%, transparent);
+  --select-option-bg: color-mix(in srgb, var(--term-fg) 6%, var(--term-bg));
+
+  --text-primary: var(--term-fg);
+  --text-secondary: color-mix(in srgb, var(--term-fg) 85%, var(--term-bg));
+  --text-subtle: color-mix(in srgb, var(--term-fg) 65%, var(--term-bg));
+  --text-muted: color-mix(in srgb, var(--term-fg) 50%, var(--term-bg));
+  --text-tab-inactive: color-mix(in srgb, var(--term-fg) 45%, var(--term-bg));
+  --text-heading: var(--text-muted);
+
+  --border-subtle: color-mix(in srgb, var(--term-fg) 6%, transparent);
+  --border-medium: color-mix(in srgb, var(--term-fg) 8%, transparent);
+  --border-input: color-mix(in srgb, var(--term-fg) 12%, transparent);
+  --border-btn: color-mix(in srgb, var(--term-fg) 15%, transparent);
+
+  --toggle-off: color-mix(in srgb, var(--term-fg) 12%, transparent);
+  --slider-track: color-mix(in srgb, var(--term-fg) 12%, transparent);
+  --slider-border: var(--term-bg);
+  --sheet-handle: color-mix(in srgb, var(--term-fg) 20%, transparent);
+  --placeholder: color-mix(in srgb, var(--term-fg) 30%, transparent);
+}
+/* In light schemes headings are darker than items. */
+html[data-scheme-chrome][data-theme="light"] {
+  --text-heading: var(--term-fg);
+}
+
+/* ─── Base Reset ───────────────────────────────────── */
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;   /* fallback for browsers without dvh */
+  height: 100dvh;  /* dynamic viewport height */
+  overflow: hidden;
+  background-color: var(--bg-app);
+  overscroll-behavior-y: none; /* no overscroll bounce */
+  -webkit-tap-highlight-color: transparent; /* Remove tap highlight */
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+

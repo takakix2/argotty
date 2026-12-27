@@ -1,0 +1,10 @@
+# Snow: small white flakes that sway as they fall.
+type = "backdrop"
+label = { en = "Snow", ja = "雪" }
+shape = "dot"
+color = "#f4f8ff"
+count = 36
+size = [2, 5]
+duration = [12, 22]
+drift = [-40, 40]
+opacity = [0.35, 0.7]

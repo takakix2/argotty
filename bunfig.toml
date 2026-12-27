@@ -1,0 +1,4 @@
+# `bun test` only looks at `tests/`.
+# Only tests/frontend is bun's: a Cloudflare Workers test suite, if present, runs under vitest instead.
+[test]
+root = "tests"

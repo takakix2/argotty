@@ -1,0 +1,17 @@
+{
+  "head": "<!-- argotty board: one section per pane below; argotty keeps the headings. An agent writes in the section marked pane:$ARGOTTY_PANE in $ARGOTTY_BOARD. -->\n",
+  "sections": [
+    {
+      "id": "shell-1",
+      "closed": false,
+      "title": "1/2 ~/a",
+      "body": ""
+    },
+    {
+      "id": "shell-1",
+      "closed": true,
+      "title": "✕ ~/old",
+      "body": "- old notes\n"
+    }
+  ]
+}

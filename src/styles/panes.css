@@ -1,0 +1,60 @@
+/* ─── Panes (split layout) ──────────────────────────── */
+#terminal-container { display: flex; }
+/* Per-tab split-tree wrapper. Only the active one shows (the others stay in the DOM, hidden). */
+.pane-tabroot { flex: 1 1 0; min-width: 0; min-height: 0; display: none; position: relative; z-index: 1; /* above the backdrop (z-index:0) */ }
+.pane-tabroot.active { display: flex; }
+.pane-split { display: flex; flex: 1 1 0; min-width: 0; min-height: 0; }
+.pane-split.row { flex-direction: row; }
+.pane-split.col { flex-direction: column; }
+.pane-leaf {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  border: 1px solid transparent;
+  box-sizing: border-box;
+}
+/* The active border shows only with 2 or more panes (.panes-multi), not for a single pane. */
+.pane-tabroot.panes-multi .pane-leaf.pane-active { border-color: var(--accent, #a3e635); }
+/* The pane a dragged file would drop into (`installFileDrop`). Shown even with one pane. */
+.pane-leaf.pane-drop-target { outline: 2px dashed var(--accent, #a3e635); outline-offset: -2px; }
+/* Pane heading = "number + title" set into the rule line (like tmux pane-border-status top). It needs the
+   height of the text (it does not fit on a 1px border), so the terminal shrinks by about a row. The line is
+   CSS, so no columns are counted: it just stretches. */
+.pane-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 18px;
+  height: 18px;
+  padding: 0 6px;
+  font-family: var(--ui-font-family);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--text-subtle, #8a8a8a);
+  user-select: none;
+  overflow: hidden;
+}
+.pane-header::before,
+.pane-header::after {
+  content: "";
+  border-top: 1px solid currentColor;
+  opacity: 0.45;
+}
+.pane-header::before { flex: 0 0 8px; }
+.pane-header::after { flex: 1 1 auto; min-width: 12px; }
+.pane-header .pane-title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Active under the same condition and color as the border (border = heading = footer = "you are here"). */
+.pane-tabroot.panes-multi .pane-leaf.pane-active .pane-header { color: var(--accent, #a3e635); }
+/* Not shown when only one pane is visible: a tab without splits (no `.panes-multi`) or zoomed
+   (`#terminal-container.has-zoom`). The heading has a row's height, so toggling happens before refit
+   (`syncPanesMulti` in `panes.ts`). */
+.pane-tabroot:not(.panes-multi) .pane-header,
+#terminal-container.has-zoom .pane-header { display: none; }
+.pane-body { flex: 1 1 0; min-width: 0; min-height: 0; position: relative; overflow: hidden;
+  /* Always 5px of space on top: the place reserved for the running line (`.pane-progress`). Showing or hiding the
+     line does not change the row count. FitAddon counts rows from the parent's height (content-box, excluding
+     padding), so the terminal fits below this space. */
+  padding-top: 5px; }

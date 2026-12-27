@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Dark first paint. styles.css is a <link>, so the frame before it applies would use the
+         webview's default white. Keep these colours equal to --bg-app in src/styles/theme.css. -->
+    <style>
+      html, body { background-color: #0A0A0B; }
+      @media (prefers-color-scheme: light) {
+        html, body { background-color: #f8fafc; }
+      }
+      /* The settings window (?view=settings) shows the settings panel, so its first paint uses
+         --bg-sheet. Keep it equal to "sheet" in src/windowBackground.ts (a test checks). */
+      html.view-settings, html.view-settings body { background-color: #161920; }
+      @media (prefers-color-scheme: light) {
+        html.view-settings, html.view-settings body { background-color: #ffffff; }
+      }
+    </style>
+    <!-- Mark the settings window before main.ts. main.ts is a deferred module, and until it runs the
+         terminal view of this same page would be drawn for a frame.
+         The test is the same as isSettingsView in src/platform.ts. -->
+    <script>
+      if (new URLSearchParams(location.search).get("view") === "settings") {
+        document.documentElement.classList.add("platform-desktop", "view-settings");
+      }
+    </script>
+    <link rel="stylesheet" href="/src/styles.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Argotty</title>
+<script type="module" src="/src/main.ts" defer></script>
+  </head>
+  <body>
+    <div id="tab-bar" role="tablist" aria-label="Shell Sessions">
+      <!-- Tabs are created from JS -->
+    </div>
+    <!-- The terminal and the board (right sidebar, `board.ts`) side by side. `paneFooter.ts` appends
+         the footer to body, below this. -->
+    <div id="workspace">
+    <!-- The background colour and picture layers lie under both the terminal and the board (all of
+         `#workspace`: the board is a continuation of the terminal surface). -->
+    <div id="terminal-backdrop"></div>
+    <div id="terminal-container"></div>
+    <aside id="board" class="hidden" aria-label="Board">
+      <div id="board-resize" aria-hidden="true"></div>
+      <!-- Board / changes / log / issues (`boardGit.ts`). Views other than the board are drawn in
+           #board-git, and #board-body stays the board. -->
+      <div id="board-tabs" class="board-tabs" role="tablist">
+        <button type="button" class="board-tab active" role="tab" data-view="board" data-i18n="board.tab.board">Board</button>
+        <button type="button" class="board-tab" role="tab" data-view="changes"><span data-i18n="board.tab.changes">Changes</span><span class="board-tab-count"></span></button>
+        <button type="button" class="board-tab" role="tab" data-view="log" data-i18n="board.tab.log">Log</button>
+        <button type="button" class="board-tab" role="tab" data-view="issues"><span data-i18n="board.tab.issues">Issues</span><span class="board-tab-count"></span></button>
+        <!-- Space (`boardSpace.ts`): storage shared between computers. Dropped files are copied here. -->
+        <button type="button" class="board-tab" role="tab" data-view="space" data-i18n="board.tab.space">Space</button>
+        <!-- Which pane is being shown (`boardWhere`), pin and close. There is no separate heading row,
+             to save a line. -->
+        <span id="board-where" class="board-where"></span>
+        <!-- "Guide" writes how to use the board into this repo (`boardGuide.ts`). It sits in the board's
+             header because the ☰ menu holds only pane actions. The pin's body is filled while pinned. -->
+        <button type="button" id="board-guide-btn" class="board-btn" data-i18n-aria-label="board.guide.offer" data-i18n-title="board.guide.offer" aria-label="Add Argotty instructions to this repo" title="Add Argotty instructions to this repo"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5h5.5L12 5v8.5H4z"/><path d="M9.5 2.5V5H12"/><path d="M6 8.5h4"/><path d="M8 6.5v4"/></svg></button>
+        <button type="button" id="board-pin" class="board-btn" aria-label="Pin"><svg class="pin-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5h6"/><path class="pin-body" d="M6.5 2.5v3.5L4.5 8.5h7l-2-2.5V2.5"/><path d="M8 8.5v5"/></svg></button>
+        <button type="button" id="board-close" class="board-btn" aria-label="Close board">✕</button>
+      </div>
+      <!-- Handoff box (`boardHandoff.ts`): shown only while an agent has asked for a secret. Outside
+           the body, so it is visible from every tab. -->
+      <div id="board-handoff" class="hidden" aria-live="polite"></div>
+      <div id="board-guide" class="hidden" aria-live="polite"></div>
+      <div id="board-body"></div>
+      <div id="board-git" class="hidden"></div>
+      <div id="board-space" class="hidden"></div>
+    </aside>
+    </div>
+    <div id="pane-status" aria-live="polite"></div>
+
+    <!-- Settings Panel (content of the settings window) -->
+    <div id="settings-overlay" class="hidden" aria-hidden="true">
+      <div id="settings-backdrop"></div>
+      <div id="settings-sheet">
+        <div class="sheet-header">
+          <div class="sheet-handle-bar">
+            <div class="sheet-handle"></div>
+          </div>
+          <div class="sheet-title-row">
+            <h2 class="sheet-title" data-i18n="settings.title">Settings</h2>
+            <button id="settings-close-btn" class="sheet-close-btn" aria-label="Close settings">
+              <svg width="18" height="18" viewBox="0 0 12 12" fill="none">
+                <path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="sheet-body">
+        <nav id="settings-nav" aria-label="Settings categories">
+          <button type="button" class="settings-nav-item active" data-cat="general" data-i18n="settings.general.title">General</button>
+          <button type="button" class="settings-nav-item" data-cat="terminal" data-i18n="settings.terminal.title">Terminal</button>
+          <button type="button" class="settings-nav-item" data-cat="profile" data-i18n="settings.profile.title">Profiles</button>
+          <button type="button" class="settings-nav-item" data-cat="effect" data-i18n="settings.effect.title">Screen Effects</button>
+          <button type="button" class="settings-nav-item" data-cat="plugins" data-i18n="settings.plugins.title">Plugins</button>
+          <button type="button" class="settings-nav-item" data-cat="account" data-i18n="settings.account.title" id="settings-nav-account" hidden>Account</button>
+          <button type="button" class="settings-nav-item" data-cat="help" data-i18n="settings.help.title">Help</button>
+        </nav>
+        <div class="sheet-content">
+          <!-- General (global settings) -->
+        <section class="settings-section" data-cat="general">
+          <h3 class="section-label" data-i18n="settings.general.title">General</h3>
+          <p class="shortcut-group" data-i18n="settings.general.ui_section">UI</p>
+          <div class="settings-group">
+            <div class="setting-row">
+              <label for="setting-language" data-i18n="settings.general.language">Language</label>
+              <select id="setting-language" class="setting-select">
+                <option value="auto" data-i18n="settings.general.language.auto">Auto</option>
+                <option value="en" data-i18n="settings.general.language.en">English</option>
+                <option value="ja" data-i18n="settings.general.language.ja">日本語</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <label for="setting-ui-font-family" data-i18n="settings.general.ui_font">UI Font</label>
+              <!-- Same form as the terminal font: pick a suggestion or type a name. The datalist is
+                   shared with the terminal field. -->
+              <div class="setting-control">
+                <input id="setting-ui-font-family" class="setting-select" list="font-family-choices" spellcheck="false" autocomplete="off">
+              </div>
+            </div>
+            <div class="setting-row setting-note hidden" id="ui-font-family-missing" data-i18n="settings.terminal.font_missing">This font is not installed (showing Sarasa Term J instead)</div>
+            <div class="setting-row">
+              <label for="setting-ui-font-size" data-i18n="settings.general.ui_font_size">UI Font Size</label>
+              <div class="setting-control">
+                <input type="range" id="setting-ui-font-size" min="12" max="16" value="14" step="1">
+                <span id="ui-font-size-value" class="setting-value">14</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="shortcut-group" data-i18n="settings.general.window_section">Window</p>
+          <div class="settings-group">
+            <!-- The window size is remembered on every resize (`windowSize.ts`); here are only the
+                 remembered size and a reset button. It is saved in px (how many rows fit depends on the
+                 font). The current size appears in the middle of each pane when it changes
+                 (`sizeReadout.ts`). -->
+            <div class="setting-row has-sublabel">
+              <div class="setting-label-stack">
+                <label data-i18n="settings.general.startup_size">Startup Window Size</label>
+                <span id="startup-size-value" class="setting-sublabel"></span>
+              </div>
+              <button id="btn-startup-size-reset" class="setting-action-btn" data-i18n="settings.general.startup_size_reset">Reset to default</button>
+            </div>
+          </div>
+
+          <p class="shortcut-group" data-i18n="settings.general.about_section">About Argotty</p>
+          <div class="settings-group">
+            <!-- Version, updates and licenses. The gear also shows a mark when an update exists
+                 (`tabs.ts`); installing is `updater.rs`, which asks first if shells are running.
+                 `aboutPanel.ts` / `licenses.ts` look up `#about-open` / `#licenses-open` by id.
+                 The license text (`public/THIRD-PARTY-NOTICES.*`, generated by
+                 `./scripts/gen-notices.sh`) opens on its own screen: laying out about 1.3 MB inside
+                 the settings froze the page for seconds.
+                 The version number opens About; a newer version is shown small under it. -->
+            <div class="setting-row" id="version-row">
+              <label data-i18n="settings.general.version">Version</label>
+              <div class="setting-value-stack">
+                <div class="version-actions">
+                  <button type="button" id="about-open" class="version-link"><span id="app-version-value"></span></button>
+                  <button type="button" id="btn-update-install" class="setting-action-btn compact hidden" data-i18n="settings.general.update_install">Update</button>
+                </div>
+                <span id="update-label" class="setting-sublabel hidden"></span>
+              </div>
+              <!-- A sentence, not a few words: it gets the full width under the row, left-aligned.
+                   Right-aligned under the number it wraps raggedly and looks cut off. -->
+              <span id="update-hint" class="setting-sublabel hidden"></span>
+            </div>
+            <div class="setting-row">
+              <label data-i18n="settings.general.licenses">Open-source licenses</label>
+              <button type="button" id="licenses-open" class="setting-action-btn" data-i18n="settings.general.licenses_show">Show</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Terminal (profile settings) -->
+        <section class="settings-section" data-cat="terminal">
+          <h3 class="section-label" data-i18n="settings.terminal.title">Terminal</h3>
+          <!-- Groups: text, appearance, background, behavior. Subheadings use `.shortcut-group`, as in
+               Help. `settings.ts` finds the controls by id. -->
+          <p class="shortcut-group" data-i18n="settings.terminal.text_section">Text</p>
+          <div class="settings-group">
+            <div class="setting-row">
+              <label for="setting-font-family" data-i18n="settings.terminal.font">Font</label>
+              <!-- Pick a suggestion or type the name of an installed font (suggestions: FONT_CHOICES
+                   in fontStack.ts). -->
+              <div class="setting-control">
+                <input id="setting-font-family" class="setting-select" list="font-family-choices" spellcheck="false" autocomplete="off">
+                <datalist id="font-family-choices"></datalist>
+              </div>
+            </div>
+            <div class="setting-row setting-note hidden" id="font-family-missing" data-i18n="settings.terminal.font_missing">This font is not installed (showing Sarasa Term J instead)</div>
+            <div class="setting-row">
+              <label for="setting-font-size" data-i18n="settings.terminal.font_size">Font Size</label>
+              <div class="setting-control">
+                <input type="range" id="setting-font-size" min="10" max="32" value="15" step="1">
+                <span id="font-size-value" class="setting-value">15</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <label for="setting-line-height" data-i18n="settings.terminal.line_height">Line Height</label>
+              <div class="setting-control">
+                <input type="range" id="setting-line-height" min="1" max="2" value="1" step="0.05">
+                <span id="line-height-value" class="setting-value">1.00</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="shortcut-group" data-i18n="settings.terminal.appearance">Appearance</p>
+          <div class="settings-group">
+            <div class="setting-row">
+              <label for="setting-theme" data-i18n="settings.terminal.colorscheme">Color Scheme</label>
+              <select id="setting-theme" class="setting-select">
+                <option value="lethe">Lethe Dark</option>
+                <option value="classic">Classic</option>
+                <option value="nord">Nord</option>
+                <option value="tokyonight">Tokyo Night</option>
+                <option value="light">Light</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <label for="setting-cursor-style" data-i18n="settings.terminal.cursor_shape">Cursor Shape</label>
+              <select id="setting-cursor-style" class="setting-select">
+                <option value="block" data-i18n="settings.terminal.cursor_shape.block">■ Block</option>
+                <option value="underline" data-i18n="settings.terminal.cursor_shape.underline">▁ Underline</option>
+                <option value="bar" data-i18n="settings.terminal.cursor_shape.bar">▏ Bar</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <label for="setting-cursor-blink" data-i18n="settings.terminal.cursor_blink">Cursor Blink</label>
+              <label class="toggle-switch">
+                <input type="checkbox" id="setting-cursor-blink" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <label for="setting-progress-style" data-i18n="settings.terminal.progress_style">Indicator</label>
+              <select id="setting-progress-style" class="setting-select">
+                <option value="ghostty" data-i18n="settings.terminal.progress_style.ghostty">Track + sweep</option>
+                <option value="material" data-i18n="settings.terminal.progress_style.material">Spreading</option>
+                <option value="bar" data-i18n="settings.terminal.progress_style.bar">Short bar</option>
+                <option value="flow" data-i18n="settings.terminal.progress_style.flow">Slow flow</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <label for="setting-progress-color" data-i18n="settings.terminal.progress_color">Indicator Colour</label>
+              <select id="setting-progress-color" class="setting-select">
+                <option value="blue" data-i18n="settings.terminal.progress_color.blue">Blue</option>
+                <option value="red" data-i18n="settings.terminal.progress_color.red">Red</option>
+                <option value="orange" data-i18n="settings.terminal.progress_color.orange">Orange</option>
+                <option value="accent" data-i18n="settings.terminal.progress_color.accent">Theme</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Background (base colour + in-app picture layer) -->
+          <p class="shortcut-group" data-i18n="settings.terminal.background_section">Background</p>
+          <div class="settings-group">
+            <!-- Base colour; unset means the theme's. A background picture takes precedence while set.
+                 The picker is our own (`colorPicker.ts`): the native <input type=color> offers only a
+                 coarse grid on macOS and behaves differently across platforms.
+                 It is two-dimensional and does not fit beside a label, so it goes under the label row,
+                 with no line between them (`no-divider`). -->
+            <div class="setting-row no-divider">
+              <label data-i18n="settings.terminal.background_color">Background Color</label>
+              <button id="btn-bg-color-reset" class="setting-action-btn" data-i18n="settings.terminal.background_color_reset">Reset to theme</button>
+            </div>
+            <div class="color-picker-wrap">
+              <div id="bg-color-picker"></div>
+            </div>
+            <!-- Picture, dim and blur form one group (dim and blur depend on there being a picture), so
+                 there are no lines inside these three rows; one line separates them from the colour
+                 block above. `stacked` aligns the label with the first control on the right. -->
+            <div class="setting-row divider-top no-divider stacked">
+              <label data-i18n="settings.terminal.background_image">Background Image</label>
+              <div class="size-actions">
+                <button id="btn-bg-image-add" class="setting-action-btn" data-i18n-aria-label="settings.terminal.background_add" data-i18n-title="settings.terminal.background_add" aria-label="Add a picture" title="Add a picture">+</button>
+                <input type="file" id="bg-image-input" accept="image/jpeg,image/png,image/gif,image/webp" hidden>
+              </div>
+            </div>
+            <!-- The list of pictures, filled by `fillBackgroundList` in `settings.ts` (the same ✓ form
+                 as screen effects). -->
+            <div id="bg-image-list" role="radiogroup" aria-label="Background Image"></div>
+            <div class="setting-row setting-note hidden" id="bg-scene-note"></div>
+            <div class="setting-row setting-note"><span data-i18n="settings.terminal.background_note">Add your own with +. Samples: Wikimedia Commons (CC0); NASA / ESA.</span></div>
+            <div class="setting-row no-divider">
+              <label for="setting-bg-dim" data-i18n="settings.terminal.background_dim">Background Dim</label>
+              <div class="setting-control">
+                <input type="range" id="setting-bg-dim" min="0" max="100" value="50" step="1">
+                <span id="bg-dim-value" class="setting-value">50</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <label for="setting-bg-blur" data-i18n="settings.terminal.background_blur">Background Blur</label>
+              <div class="setting-control">
+                <input type="range" id="setting-bg-blur" min="0" max="10" value="0" step="1">
+                <span id="bg-blur-value" class="setting-value">0</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="shortcut-group" data-i18n="settings.terminal.behavior">Behavior</p>
+          <div class="settings-group">
+            <div class="setting-row">
+              <label for="setting-scrollback" data-i18n="settings.terminal.scrollback">Scrollback</label>
+              <select id="setting-scrollback" class="setting-select">
+                <option value="1000">1000</option>
+                <option value="5000">5000</option>
+                <option value="10000">10000</option>
+                <option value="50000">50000</option>
+                <option value="100000">100000</option>
+              </select>
+            </div>
+            <!-- Where a new tab starts. Terminal emulators commonly make this a setting; it is the host
+                 that decides, not the shell. -->
+            <div class="setting-row">
+              <label for="setting-new-tab-cwd" data-i18n="settings.terminal.new_tab_cwd">New Tab Opens In</label>
+              <select id="setting-new-tab-cwd" class="setting-select">
+                <option value="home" data-i18n="settings.terminal.new_tab_cwd.home">Home</option>
+                <option value="inherit" data-i18n="settings.terminal.new_tab_cwd.inherit">Current folder</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <label for="setting-copy-on-select" data-i18n="settings.terminal.copy_on_select">Copy on Select</label>
+              <label class="toggle-switch">
+                <input type="checkbox" id="setting-copy-on-select" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <label for="setting-footer-git" data-i18n="settings.terminal.footer_git">Show git in the footer</label>
+              <label class="toggle-switch">
+                <input type="checkbox" id="setting-footer-git" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <label for="setting-board-intro" data-i18n="settings.terminal.board_intro">Intro on an empty board</label>
+              <label class="toggle-switch">
+                <input type="checkbox" id="setting-board-intro" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Window size is not set here (windowSize.ts): settings hold preferences, and the window
+               size is current state, kept in localStorage rather than the Rust config. -->
+        </section>
+
+        <!-- Profiles: named sets of appearance settings (`profilePage.ts`). -->
+        <section class="settings-section" data-cat="profile">
+          <!-- Hovering or tabbing to the ? after the heading shows the explanation. Other pages hide
+               their heading because it repeats the side list; this one keeps it to hold the ?. -->
+          <h3 class="section-label with-help">
+            <span data-i18n="settings.profile.title">Profiles</span>
+            <span class="help-mark" tabindex="0" role="note">?<span class="help-tip" data-i18n="settings.profile.hint">A profile is a named set of appearance settings.</span></span>
+          </h3>
+          <!-- The list (click to select; ✓ on the selected one), built by `profilePage.ts`. -->
+          <div class="settings-group" id="profile-list" role="radiogroup"></div>
+          <div class="setting-row setting-note hidden" id="profile-note"></div>
+          <div class="settings-group">
+            <div class="setting-row profile-save-row">
+              <input id="setting-profile-name" class="setting-text-input" maxlength="64" spellcheck="false" autocomplete="off">
+              <button type="button" id="btn-profile-save" class="setting-action-btn compact" data-i18n="settings.profile.save">Save the current appearance</button>
+            </div>
+          </div>
+          <!-- Asks once before deleting (the file is removed for good). It is shown on top; it goes
+               last because placing it between cards would break the
+               `.settings-group + .setting-note + .settings-group` spacing.
+               `profilePage.ts` writes the text with the profile name. -->
+          <dialog id="profile-delete-confirm" class="confirm-dialog" aria-labelledby="profile-delete-text">
+            <p id="profile-delete-text"></p>
+            <div class="confirm-dialog-actions">
+              <button type="button" id="btn-profile-delete-cancel" class="setting-action-btn compact" data-i18n="settings.profile.cancel" autofocus>Cancel</button>
+              <button type="button" id="btn-profile-delete-confirm" class="setting-action-btn compact" data-i18n="settings.profile.delete_confirm">Delete</button>
+            </div>
+          </dialog>
+        </section>
+
+        <!-- Screen effects (`effectRules.ts`): scanlines and the like drawn over the terminal. Off by
+             default. -->
+        <section class="settings-section" data-cat="effect">
+          <h3 class="section-label" data-i18n="settings.effect.title">Screen Effects</h3>
+          <!-- Two subheadings, filters and live background. Each switch sits at the right end of the
+               heading it applies to; the card holds only the list. The explanation is a ? tooltip
+               (`.help-mark`, as in Profiles), which does not shift the layout.
+               Put data-i18n on the inner span: on the <p>, translating would overwrite the ? and the
+               switch with text. The switch has no visible label, so it is named by aria-label. The
+               selection is remembered while off. -->
+          <p class="shortcut-group with-help"><span data-i18n="settings.effect.filters_section">Filters</span><span class="help-mark" tabindex="0" role="note">?<span class="help-tip" data-i18n="settings.effect.hint">Lays an effect over the terminal. Plugins can add more.</span></span><label class="toggle-switch heading-switch"><input type="checkbox" id="setting-effect-enabled" data-i18n-aria-label="settings.effect.enabled" aria-label="Enable"><span class="toggle-slider"></span></label></p>
+          <!-- Effects (radio buttons built by `effectPage.ts`: built-in ones and those from plugins). -->
+          <div class="settings-group" id="effect-list" role="radiogroup" aria-label="Effect"></div>
+          <!-- Live background (`backdrop.ts`): a layer behind the text, with its own switch, off by
+               default. Filled by `effectPage.ts`. -->
+          <p class="shortcut-group with-help"><span data-i18n="settings.backdrop.title">Live Background</span><span class="help-mark" tabindex="0" role="note">?<span class="help-tip" data-i18n="settings.backdrop.hint">Moves behind the text, with or without a background image. Stops while the window is hidden, and when the system is set to reduce motion.</span></span><label class="toggle-switch heading-switch"><input type="checkbox" id="setting-backdrop-enabled" data-i18n-aria-label="settings.backdrop.enabled" aria-label="Enable"><span class="toggle-slider"></span></label></p>
+          <div class="settings-group" id="backdrop-list" role="radiogroup" aria-label="Background"></div>
+        </section>
+
+        <!-- Plugins (`pluginPage.ts`): loads JS from a local folder. Off by default. -->
+        <section class="settings-section" data-cat="plugins">
+          <h3 class="section-label" data-i18n="settings.plugins.title">Plugins</h3>
+          <!-- Asked once when enabling; states the fact without alarm. Shown on top, so the content
+               below does not jump. -->
+          <dialog id="plugin-warning" class="confirm-dialog" aria-labelledby="plugin-warning-text">
+            <p id="plugin-warning-text" data-i18n="settings.plugins.warning">A plugin can do anything in your terminal. Use only plugins whose contents you know.</p>
+            <div class="confirm-dialog-actions">
+              <button type="button" id="btn-plugins-cancel" class="setting-action-btn compact" data-i18n="settings.plugins.cancel" autofocus>Cancel</button>
+              <button type="button" id="btn-plugins-confirm" class="setting-action-btn compact" data-i18n="settings.plugins.confirm">Enable</button>
+            </div>
+          </dialog>
+          <!-- One heading, the plugin list, with reload and the switch at its right end (switch
+               rightmost, as on the screen effects page).
+               Put data-i18n on the inner span (on the <p> it would overwrite the button and switch).
+               The list is built by `pluginPage.ts`. -->
+          <p class="shortcut-group with-help"><span data-i18n="settings.plugins.list_section">Plugins</span><button type="button" id="btn-plugins-reload" class="icon-action heading-action" data-i18n-aria-label="settings.plugins.reload" data-i18n-title="settings.plugins.reload" aria-label="Reload" title="Reload"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6.34 6.34A8 8 0 1 0 17.66 6.34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M13.05 1.75 21.1 3.7 15.05 9.8Z" fill="currentColor"/></svg></button><label class="toggle-switch heading-switch"><input type="checkbox" id="setting-plugins-enabled" data-i18n-aria-label="settings.plugins.enabled" aria-label="Enable"><span class="toggle-slider"></span></label></p>
+          <!-- Shown without the support plan (`pluginPass.ts`). -->
+          <div class="settings-group hidden" id="plugin-locked">
+            <div class="setting-row">
+              <span class="account-text-row" data-i18n="settings.plugins.locked">Plugins come with the support plan.</span>
+              <button type="button" id="btn-plugins-plan" class="setting-link-btn" data-i18n="settings.plugins.open_account">Open Account</button>
+            </div>
+          </div>
+          <div class="settings-group" id="plugin-list"></div>
+          <p class="settings-help-hint" id="plugin-empty"><span data-i18n="settings.plugins.empty">No plugins found. Put one in this folder:</span> <code id="plugin-dir"></code></p>
+        </section>
+
+        <!-- Account: builds without sync hide it, including its side-list entry (`accountPanel.ts`). -->
+        <section class="settings-section" data-cat="account">
+          <h3 class="section-label with-help">
+            <span data-i18n="settings.account.title">Account</span>
+            <span class="help-mark" tabindex="0" role="note">?<span class="help-tip" data-i18n="settings.account.hint">Sign in to carry your space (profiles and colour schemes included) to your other computers. Each computer picks its own profile and scheme.</span></span>
+          </h3>
+          <!-- Signing in carries profiles and the space (colour schemes included) between computers
+               (`accountPanel.ts`). Hidden entirely in builds without sync (empty `SYNC_URL` in
+               `cloudSync.ts`). Shows exactly one of three states: signed out, waiting for email
+               confirmation, signed in. -->
+          <div id="account-section" hidden>
+            <div class="settings-group" id="account-signed-out" hidden>
+              <div class="setting-row account-field-row">
+                <input id="account-email" class="setting-text-input" type="email" autocomplete="username" spellcheck="false" data-i18n-aria-label="settings.account.email">
+              </div>
+              <div class="setting-row account-field-row">
+                <!-- The eye button shows or hides the password (`accountPanel.ts`); its name stays and
+                     aria-pressed is set while shown. -->
+                <span class="password-field">
+                  <input id="account-password" class="setting-text-input" type="password" autocomplete="current-password" data-i18n-aria-label="settings.account.password">
+                  <button type="button" id="btn-account-password-toggle" class="password-toggle" aria-pressed="false" data-i18n-aria-label="settings.account.show_password" data-i18n-title="settings.account.show_password" aria-label="Show password" title="Show password">
+                    <svg class="eye-open" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+                    <svg class="eye-closed" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 4 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </button>
+                </span>
+              </div>
+              <div class="setting-row account-actions">
+                <button type="button" id="btn-account-reset" class="setting-link-btn" data-i18n="settings.account.forgot">Forgot your password?</button>
+                <span class="account-actions-end">
+                  <button type="button" id="btn-account-signup" class="setting-action-btn compact" data-i18n="settings.account.signup">Create an account</button>
+                  <button type="button" id="btn-account-login" class="setting-action-btn compact" data-i18n="settings.account.login">Log in</button>
+                </span>
+              </div>
+            </div>
+            <!-- Consent card. The terms and privacy policy are served by the sync server and opened in
+                 the browser, not the webview (`open_link`). Shown only after "create an account" is
+                 pressed, while signed out (`accountPanel.ts`). It directly follows the signed-out card so
+                 `.settings-group + .settings-group` applies. -->
+            <div class="settings-group" id="account-legal" hidden>
+              <div class="setting-row account-legal-row">
+                <span class="account-legal-text" data-i18n="settings.account.legal">Creating an account means you agree to:</span>
+                <span class="account-legal-links">
+                  <button type="button" id="btn-account-terms" class="setting-link-btn" data-i18n="settings.account.terms">Terms of Service</button>
+                  <button type="button" id="btn-account-privacy" class="setting-link-btn" data-i18n="settings.account.privacy">Privacy Policy</button>
+                </span>
+              </div>
+            </div>
+            <div class="settings-group" id="account-unverified" hidden>
+              <div class="setting-row account-text-row"><span id="account-unverified-text"></span></div>
+              <div class="setting-row account-actions">
+                <button type="button" id="btn-account-logout-unverified" class="setting-link-btn" data-i18n="settings.account.logout">Log out</button>
+                <span class="account-actions-end">
+                  <button type="button" id="btn-account-resend" class="setting-action-btn compact" data-i18n="settings.account.resend">Send it again</button>
+                  <button type="button" id="btn-account-verified" class="setting-action-btn compact" data-i18n="settings.account.verified">I confirmed it</button>
+                </span>
+              </div>
+            </div>
+            <div class="settings-group" id="account-signed-in" hidden>
+              <div class="setting-row">
+                <span id="account-email-shown" class="account-email-shown"></span>
+                <button type="button" id="btn-account-logout" class="setting-link-btn" data-i18n="settings.account.logout">Log out</button>
+              </div>
+              <div class="setting-row">
+                <span id="account-sync-status" class="account-sync-status"></span>
+                <button type="button" id="btn-account-sync" class="setting-action-btn compact" data-i18n="settings.account.sync_now">Sync now</button>
+              </div>
+              <!-- Claude Code's memory, kept in step between computers (`memoryPanel.ts`). -->
+              <div id="account-memory" class="hidden">
+                <div class="setting-row">
+                  <span class="account-text-row" data-i18n="settings.memory.title">Claude memory sync (beta)</span>
+                  <span class="account-actions-end">
+                    <button type="button" id="btn-memory-stop" class="setting-link-btn hidden" data-i18n="settings.memory.stop">Stop</button>
+                    <button type="button" id="btn-memory-phrase" class="setting-link-btn hidden" data-i18n="settings.memory.show_phrase">Recovery phrase</button>
+                    <button type="button" id="btn-memory-add" class="setting-action-btn compact" data-i18n="settings.memory.add">Start syncing</button>
+                  </span>
+                </div>
+                <div class="setting-row account-text-row memory-line"><span id="memory-status" class="account-sync-status"></span></div>
+                <div class="setting-row account-text-row memory-line"><code id="memory-phrase-shown" class="memory-phrase hidden"></code></div>
+              </div>
+            </div>
+            <!-- Support plan for the space (`planPanel.ts`). Only while signed in and the plan is on sale
+                 or being paid for. -->
+            <div class="settings-group" id="account-plan" hidden>
+              <div class="setting-row account-plan-head">
+                <span class="account-text-row" id="account-plan-status"></span>
+                <span class="account-actions-end">
+                  <button type="button" id="btn-account-manage" class="setting-action-btn compact" data-i18n="settings.account.manage">Manage subscription</button>
+                  <button type="button" id="btn-account-offer" class="setting-link-btn account-offer-toggle" aria-expanded="false" aria-controls="account-offer" data-i18n="settings.account.offer">See the support plan</button>
+                </span>
+              </div>
+              <!-- Open only while it can be bought: free versus paid, and sign-up. The numbers are the
+                   server's limits. -->
+              <div class="setting-row account-offer" id="account-offer" hidden>
+                <table class="account-compare">
+                  <thead><tr><td></td><th data-i18n="settings.account.compare_free">Free</th><th data-i18n="settings.account.compare_paid">¥300 / month</th></tr></thead>
+                  <tbody>
+                    <tr><th data-i18n="settings.account.compare_kinds">Space</th><td data-i18n="settings.account.compare_kinds_free">Text only</td><td data-i18n="settings.account.compare_kinds_paid">Any file</td></tr>
+                    <tr><th data-i18n="settings.account.compare_file">Per file</th><td>10 MB</td><td>30 MB</td></tr>
+                    <tr><th data-i18n="settings.account.compare_total">Space in all</th><td>100 MB</td><td>20 GB</td></tr>
+                    <tr><th data-i18n="settings.plugins.title">Plugins</th><td>—</td><td data-i18n="settings.account.compare_plugins_paid">Included</td></tr>
+                  </tbody>
+                </table>
+                <button type="button" id="btn-account-buy" class="setting-action-btn compact account-buy" data-i18n="settings.account.support">Support</button>
+              </div>
+              <div class="setting-row account-text-row" id="account-plan-error" hidden><span class="account-sync-status error" data-i18n="settings.account.plan_error">Could not open the payment page. Try again later.</span></div>
+            </div>
+            <div class="setting-row setting-note hidden" id="account-note"></div>
+            <!-- Deleting the account (`accountPanel.ts` `wireDelete`): while signed in or waiting for the confirmation email. -->
+            <div class="account-delete-row" id="account-delete-row" hidden>
+              <button type="button" id="btn-account-delete" class="setting-link-btn" data-i18n="settings.account.delete">Delete account</button>
+            </div>
+            <dialog id="memory-dialog" class="confirm-dialog memory-dialog" aria-labelledby="memory-dialog-title">
+              <p id="memory-dialog-title" class="confirm-dialog-title" data-i18n="settings.memory.title">Claude memory sync (beta)</p>
+              <div id="memory-choose">
+                <p data-i18n="settings.memory.body">The chosen projects share one memory folder, which is kept the same on your computers, end-to-end encrypted. What each project already had is copied in and also kept aside.</p>
+                <p class="memory-folder" id="memory-folder"></p>
+                <div class="memory-projects" id="memory-projects"></div>
+                <p data-i18n="settings.memory.careful">If you sync this folder some other way, stop that first. Quit Claude Code before adding.</p>
+                <p><input id="memory-password" class="setting-text-input" type="password" autocomplete="current-password" data-i18n-aria-label="settings.account.password"></p>
+                <p><input id="memory-phrase-input" class="setting-text-input" type="text" autocomplete="off" spellcheck="false" hidden data-i18n-aria-label="settings.memory.phrase"></p>
+              </div>
+              <div id="memory-made" hidden>
+                <p data-i18n="settings.memory.made">Your recovery phrase. Keep it: if you forget the password, it restores your data.</p>
+                <p><code class="memory-phrase" id="memory-made-phrase"></code></p>
+              </div>
+              <p id="memory-error" class="confirm-dialog-error" role="alert" hidden></p>
+              <div class="confirm-dialog-actions">
+                <button type="button" id="btn-memory-cancel" class="setting-action-btn compact" data-i18n="settings.memory.cancel">Cancel</button>
+                <button type="button" id="btn-memory-confirm" class="setting-action-btn compact" data-i18n="settings.memory.confirm">Add</button>
+              </div>
+            </dialog>
+            <dialog id="account-delete-dialog" class="confirm-dialog" aria-labelledby="account-delete-title">
+              <p id="account-delete-title" class="confirm-dialog-title" data-i18n="settings.account.delete_title">Delete account</p>
+              <p data-i18n="settings.account.delete_body">Your space, profiles and Claude's memory stored on the server will all be deleted. This cannot be undone.</p>
+              <p id="account-delete-plan" hidden data-i18n="settings.account.delete_plan">The support plan will be cancelled immediately. The remaining period is not refunded.</p>
+              <p><input id="account-delete-password" class="setting-text-input" type="password" autocomplete="current-password" data-i18n-aria-label="settings.account.password"></p>
+              <p id="account-delete-error" class="confirm-dialog-error" role="alert" hidden></p>
+              <div class="confirm-dialog-actions">
+                <button type="button" id="btn-account-delete-cancel" class="setting-action-btn compact" data-i18n="settings.account.delete_cancel">Cancel</button>
+                <button type="button" id="btn-account-delete-confirm" class="setting-action-btn compact danger" data-i18n="settings.account.delete_confirm">Delete</button>
+              </div>
+            </dialog>
+          </div>
+        </section>
+
+        <section class="settings-section" data-cat="help">
+          <h3 class="section-label" data-i18n="settings.help.title">Help</h3>
+
+          <!-- Terminal: shell control keys. Control codes do not depend on the OS, so this is static. -->
+          <p class="shortcut-group" data-i18n="settings.help.terminal">Terminal</p>
+          <div class="settings-group">
+            <div class="setting-row">
+              <label data-i18n="settings.help.interrupt">Interrupt</label>
+              <span class="shortcut-keys"><kbd>Ctrl+C</kbd></span>
+            </div>
+            <div class="setting-row">
+              <label data-i18n="settings.help.eof">EOF / exit</label>
+              <span class="shortcut-keys"><kbd>Ctrl+D</kbd></span>
+            </div>
+            <div class="setting-row">
+              <label data-i18n="settings.help.clear">Clear screen</label>
+              <span class="shortcut-keys"><kbd>Ctrl+L</kbd></span>
+            </div>
+            <div class="setting-row">
+              <label data-i18n="settings.help.line_ends">Start / end of line</label>
+              <span class="shortcut-keys"><kbd>Ctrl+A</kbd> / <kbd>Ctrl+E</kbd></span>
+            </div>
+            <div class="setting-row">
+              <label data-i18n="settings.help.kill">Delete to start / end / word</label>
+              <span class="shortcut-keys"><kbd>Ctrl+U</kbd> / <kbd>Ctrl+K</kbd> / <kbd>Ctrl+W</kbd></span>
+            </div>
+            <div class="setting-row">
+              <label data-i18n="settings.help.history">History (prev / next)</label>
+              <span class="shortcut-keys"><kbd>↑</kbd> / <kbd>↓</kbd></span>
+            </div>
+            <div class="setting-row">
+              <label data-i18n="settings.help.complete">Autocomplete</label>
+              <span class="shortcut-keys"><kbd>Tab</kbd></span>
+            </div>
+          </div>
+
+          <div data-shortcut-scope="desktop">
+          <p class="shortcut-group" data-i18n="settings.help.panes">Panes</p>
+          <div class="settings-group">
+            <div class="setting-row">
+              <label data-i18n="settings.help.split_right">Split Right</label>
+              <span class="shortcut-keys" data-shortcut="splitR"></span>
+            </div>
+            <div class="setting-row">
+              <label data-i18n="settings.help.split_down">Split Down</label>
+              <span class="shortcut-keys" data-shortcut="splitD"></span>
+            </div>
+            <div class="setting-row">
+              <label data-i18n="settings.help.focus">Move Focus</label>
+              <span class="shortcut-keys" data-shortcut="focus"></span>
+            </div>
+            <div class="setting-row">
+              <label data-i18n="settings.help.resize">Resize</label>
+              <span class="shortcut-keys" data-shortcut="resize"></span>
+            </div>
+            <div class="setting-row">
+              <label data-i18n="settings.help.close_pane">Close Pane</label>
+              <span class="shortcut-keys" data-shortcut="closeP"></span>
+            </div>
+            <div class="setting-row">
+              <label data-i18n="settings.help.zoom">Zoom (maximize)</label>
+              <span class="shortcut-keys" data-shortcut="zoom"></span>
+            </div>
+            <div class="setting-row">
+              <label data-i18n="settings.help.rotate">Rotate Panes</label>
+              <span class="shortcut-keys" data-shortcut="rotate"></span>
+            </div>
+          </div>
+          <p class="shortcut-group" data-i18n="settings.help.tabs">Tabs</p>
+          <div class="settings-group">
+            <div class="setting-row">
+              <label data-i18n="settings.help.new_tab">New Tab</label>
+              <span class="shortcut-keys" data-shortcut="newTab"></span>
+            </div>
+            <div class="setting-row">
+              <label data-i18n="settings.help.close_tab">Close Tab</label>
+              <span class="shortcut-keys" data-shortcut="closeT"></span>
+            </div>
+            <div class="setting-row">
+              <label data-i18n="settings.help.tab_nav">Next / Prev Tab</label>
+              <span class="shortcut-keys" data-shortcut="tabNav"></span>
+            </div>
+            <div class="setting-row">
+              <label data-i18n="settings.help.tab_number">Go to tab 1–9 (9 = last)</label>
+              <span class="shortcut-keys" data-shortcut="tabNum"></span>
+            </div>
+          </div>
+          <p class="shortcut-group" data-i18n="settings.help.editview">Edit &amp; View</p>
+          <div class="settings-group">
+            <div class="setting-row">
+              <label data-i18n="settings.help.copy">Copy / Paste / Select All</label>
+              <span class="shortcut-keys" data-shortcut="copy"></span>
+            </div>
+            <div class="setting-row">
+              <label data-i18n="settings.help.font_zoom">Font Larger / Smaller / Reset</label>
+              <span class="shortcut-keys" data-shortcut="fontZoom"></span>
+            </div>
+            <div class="setting-row">
+              <label data-i18n="settings.help.board">Board (BOARD.md)</label>
+              <span class="shortcut-keys" data-shortcut="board"></span>
+            </div>
+            <div class="setting-row">
+              <label data-i18n="settings.help.footer">Footer</label>
+              <span class="shortcut-keys" data-shortcut="footer"></span>
+            </div>
+            <div class="setting-row">
+              <label data-i18n="settings.help.focus_git">Board: go to changes and back</label>
+              <span class="shortcut-keys" data-shortcut="focusGit"></span>
+            </div>
+            <div class="setting-row">
+              <label data-i18n="settings.help.find">Find in the pane</label>
+              <span class="shortcut-keys" data-shortcut="find"></span>
+            </div>
+            <div class="setting-row">
+              <label data-i18n="settings.help.settings">Settings</label>
+              <span class="shortcut-keys" data-shortcut="settings"></span>
+            </div>
+          </div>
+          <!-- The lines that make a shell say where it is (`cwdHelp.ts` fills the list; `reportedCwd.ts` receives). -->
+          <p class="shortcut-group" data-i18n="settings.help.cwd">Show the current folder in tabs on Windows</p>
+          <p class="settings-help-hint" data-i18n="settings.help.cwd_hint">Paste the line below into PowerShell's startup file ($PROFILE).</p>
+          <div id="cwd-help-snippets"></div>
+          </div>
+
+
+        </section>
+        </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full-screen About view (version and licenses), one level below the settings sheet. Credits are
+         one level further (`#licenses-overlay`, z-index 110). -->
+    <div id="about-overlay" class="hidden" aria-hidden="true">
+      <div class="sheet-header subsheet-header">
+        <div class="sheet-title-row">
+        <h2 class="sheet-title" data-i18n="settings.help.about">About</h2>
+        <!-- A subscreen reached from settings, so it has ‹ (back) at the top left, not ✕. Esc also
+             goes back. -->
+        <button type="button" id="about-close" class="sheet-close-btn sheet-back-btn" aria-label="Back">
+          <svg width="18" height="18" viewBox="0 0 12 12" fill="none">
+            <path d="M8 1.5L3.5 6L8 10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+      </div>
+      <div id="about-body">
+        <!-- This heading is kept so it matches the headed License section below; its word differs from
+             the screen title (`About`), so nothing is repeated. -->
+        <p class="shortcut-group" data-i18n="settings.help.about_version">Version</p>
+        <!-- Diagnostics box. `populateDiagnostics()` finds it by the id `#diag-text`. -->
+        <div class="settings-diag-box">
+          <pre class="settings-diag" id="diag-text"></pre>
+          <button type="button" class="settings-diag-copy" id="diag-copy" data-i18n="settings.help.about_copy">Copy</button>
+        </div>
+        <p class="settings-help-hint-always" data-i18n="settings.help.about_hint">Copy this into your bug report.</p>
+
+      </div>
+    </div>
+
+    <!-- Full-screen third-party licenses, above the settings sheet (z-index over #settings-overlay).
+         The content is one collapsed `<details>` per package. An iframe would not help: a same-origin
+         iframe is laid out on the same main thread, so the freeze of several seconds would only move.
+         What helps is not laying out the text at all. -->
+    <div id="licenses-overlay" class="hidden" aria-hidden="true">
+      <!-- The title uses a different word from the entry ("Credits" versus "Open-source licenses"), so
+           the fixed bar keeps naming the screen while scrolling without repeating the menu. -->
+      <div class="sheet-header subsheet-header">
+        <div class="sheet-title-row">
+        <h2 class="sheet-title" data-i18n="settings.help.licenses_title">Credits</h2>
+        <button type="button" id="licenses-close" class="sheet-close-btn sheet-back-btn" aria-label="Back">
+          <svg width="18" height="18" viewBox="0 0 12 12" fill="none">
+            <path d="M8 1.5L3.5 6L8 10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+      </div>
+      <!-- Filled when opened, to keep about 1.3 MB off the startup path: a preamble and one collapsed
+           `<details>` per package. -->
+      <div id="licenses-body"></div>
+      <p id="licenses-status" class="licenses-status" data-i18n="settings.help.licenses_loading">Loading…</p>
+    </div>
+  </body>
+</html>

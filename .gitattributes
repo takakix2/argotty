@@ -1,0 +1,23 @@
+# Line endings are LF. A working tree turned into CRLF makes a diff of a few lines look like thousands:
+# committed, `git blame` points every line at that commit; then a unix checkout reverts it all, and the
+# endings keep bouncing between machines, making history unreadable.
+
+# Base: everything LF. `eol=lf` applies on checkout too (overriding `core.autocrlf`), so Windows working
+# trees are LF and the bouncing never happens.
+* text=auto eol=lf
+
+# Exception: files that never go to unix. PowerShell scripts need no round trip, so they are CRLF.
+# (No `.bat` / `.cmd` here; add them if they appear.)
+*.ps1  text eol=crlf
+
+# Binary: leave untouched. `text=auto` detection would do, but that is a silent dependency, so name the
+# types that exist. SVG is XML, i.e. text; marking it binary would make diffs unreadable.
+*.png   binary
+*.ico   binary
+*.icns  binary
+*.woff2 binary
+
+# Exception: a file whose content is the CR itself. `edge.md` checks that CRLF heading lines are read
+# (`board_doc.rs` / `boardFixtures.test.ts`). With `text=auto eol=lf` the CR would be dropped at commit
+# and the next checkout would fail the test.
+tests/fixtures/board/parse/edge.md -text

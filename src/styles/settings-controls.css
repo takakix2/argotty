@@ -1,0 +1,265 @@
+/* ── Own color picker (colorPicker.ts) ─────────────────────
+   The native <input type=color> only shows a coarse swatch grid on macOS, so we draw our own:
+   a saturation (x) x value (y) area + hue slider + hex input. */
+
+/* The color picker is the settings panel's one exception: a 2D area does not fit a "label left, control right"
+   row, so it goes under the label row (no line between), spread over the full group width, which lines its
+   edges up with the label and control columns. Left/right 12px equals the .setting-row padding. */
+.color-picker-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 8px 12px 14px;
+}
+
+.color-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Buttons stacked in the right column. Side by side they would widen the column too much. */
+.size-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* A heading with a small value below it (General -> current "startup window size"). The button stays at the
+   right of the row like the others. */
+.setting-label-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px; /* between heading and number (smaller looks cramped) */
+  min-width: 0;
+}
+/* The button sits at the bottom right of the row (level with the number). */
+.setting-row.has-sublabel { align-items: flex-end; }
+
+/* Area: a white -> hue horizontal gradient with a transparent -> black vertical one on top (the HSV s x v plane).
+   No border: the colors make their own edge, and a line would muddy them. */
+.cp-sv {
+  position: relative;
+  height: 120px;
+  border-radius: 8px;
+  cursor: crosshair;
+  touch-action: none; /* dragging does not scroll the page on touch screens */
+  background:
+    linear-gradient(to top, #000, rgba(0, 0, 0, 0)),
+    linear-gradient(to right, #fff, var(--cp-hue, #f00));
+}
+
+.cp-dot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+  transform: translate(-50%, -50%);
+  pointer-events: none; /* the area receives the drag */
+}
+
+/* Hue slider: a range with a rainbow gradient. */
+.cp-hue {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 14px;
+  border-radius: 7px;
+  cursor: pointer;
+  touch-action: none;
+  background: linear-gradient(
+    to right,
+    #f00 0%,
+    #ff0 17%,
+    #0f0 33%,
+    #0ff 50%,
+    #00f 67%,
+    #f0f 83%,
+    #f00 100%
+  );
+}
+
+.cp-hue::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+/* The hex field doubles as the swatch (background = chosen color; JS flips the text color by lightness).
+   It is the largest "current color" area, so it is taller than other controls. */
+.cp-hex {
+  width: 100%;
+  box-sizing: border-box;
+  height: 52px;
+  font-family: var(--ui-font-family);
+  font-size: var(--ui-font-size);
+  letter-spacing: 0.06em;
+  text-align: center;
+  border: none;
+  border-radius: 8px;
+  padding: 0 18px;
+  text-transform: lowercase;
+}
+
+.cp-hex:focus {
+  outline: 1px solid rgba(163, 230, 53, 0.6); /* no border, so outline only on focus */
+}
+
+.setting-action-btn.success {
+  color: var(--accent);
+  border-color: rgba(163, 230, 53, 0.5);
+  background: rgba(163, 230, 53, 0.1);
+}
+
+.setting-action-btn.error {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.5);
+  background: rgba(248, 113, 113, 0.1);
+}
+
+.setting-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.setting-value {
+  font-family: var(--ui-font-family);
+  font-size: var(--ui-font-size);
+  color: var(--accent);
+  min-width: 24px;
+  text-align: right;
+}
+
+/* Range Slider */
+.setting-control input[type="range"] {
+  -webkit-appearance: none;
+  width: 120px;
+  height: 4px;
+  background: var(--slider-track);
+  border-radius: 2px;
+  outline: none;
+}
+
+.setting-control input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--slider-border);
+  cursor: pointer;
+}
+
+/* Select: WebKitGTK overrides select colors with the system theme, so !important is required */
+.setting-select {
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--bg-control) !important;
+  border: 1px solid var(--border-input);
+  border-radius: 6px;
+  /* Symmetric left/right padding leaves room for the arrow and centers the value. Height is the token shared with
+     buttons (--settings-control-height).
+
+     The 24px comes from the arrow: 12px wide at `background-position: right 8px center`, it takes 20px from the
+     right edge, so right padding must be at least 20px (24 leaves 4px slack). The left 28px matches the right
+     only to keep the center for `text-align-last: center`. Tighter and the text goes under the arrow. */
+  height: var(--settings-control-height);
+  padding: 0 24px;
+  color: var(--text-primary) !important;
+  -webkit-text-fill-color: var(--text-primary) !important; /* force on WebKitGTK */
+  font-family: var(--ui-font-family);
+  font-size: var(--ui-font-size);
+  cursor: pointer;
+  /* Width is the right column token (--settings-control-width), which buttons use too, so selects and buttons
+     line up, and the box does not move when the value changes. Value centering uses text-align-last (WebKit
+     ignores text-align). */
+  box-sizing: border-box;
+  width: var(--settings-control-width);
+  text-align: center;
+  text-align-last: center;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 5l3 3 3-3' fill='none' stroke='%2394a3b8' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+}
+
+.setting-select option {
+  background: var(--select-option-bg) !important;
+  color: var(--text-primary) !important;
+  -webkit-text-fill-color: var(--text-primary) !important;
+  padding: 4px 8px;
+}
+
+.setting-select:focus {
+  border-color: rgba(163, 230, 53, 0.4);
+  outline: none;
+}
+
+/* Text Input */
+.setting-text {
+  background: var(--bg-control);
+  border: 1px solid var(--border-input);
+  border-radius: 6px;
+  padding: 6px 10px;
+  color: var(--text-primary);
+  font-family: var(--ui-font-family);
+  font-size: var(--ui-font-size);
+  width: 180px;
+}
+
+.setting-text:focus {
+  border-color: rgba(163, 230, 53, 0.4);
+  outline: none;
+}
+
+/* Toggle Switch */
+.toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  cursor: pointer;
+}
+
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-slider {
+  position: absolute;
+  inset: 0;
+  background: var(--toggle-off);
+  border-radius: 12px;
+  transition: all 0.2s ease;
+}
+
+.toggle-slider::before {
+  content: "";
+  position: absolute;
+  height: 20px;
+  width: 20px;
+  left: 2px;
+  bottom: 2px;
+  background: var(--toggle-knob);
+  border-radius: 50%;
+  transition: transform 0.2s ease;
+}
+
+.toggle-switch input:checked + .toggle-slider {
+  background: var(--accent);
+}
+
+.toggle-switch input:checked + .toggle-slider::before {
+  transform: translateX(20px);
+  background: var(--toggle-knob-on);
+}
+
+

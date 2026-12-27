@@ -1,0 +1,12 @@
+# Snowy woods: a sample picture, darkened, with snow in front of it.
+type = "backdrop"
+label = { en = "Snowy Woods", ja = "雪の森" }
+image = "snow-branches.jpg"
+dim = 0.78
+shape = "dot"
+color = "#ffffff"
+count = 48
+size = [2, 6]
+duration = [12, 24]
+drift = [-40, 40]
+opacity = [0.4, 0.8]

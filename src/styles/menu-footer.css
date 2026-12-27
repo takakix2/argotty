@@ -1,0 +1,222 @@
+/* Divider between terminal panes. Translucent gray so it reads regardless of the terminal theme. */
+/* touch-action:none so a vertical touch drag resizes the gutter instead of being taken by browser scrolling. */
+.pane-gutter { flex: 0 0 6px; background: rgba(128, 128, 128, 0.35); position: relative; touch-action: none; }
+.pane-gutter.row { cursor: col-resize; }
+.pane-gutter.col { cursor: row-resize; }
+.pane-gutter:hover { background: var(--accent, #a3e635); }
+/* Hit slop widening the target outside the line (looks 6px, grabbable ±8px). The pseudo-element is part of the
+   gutter, so pointerdown starts the gutter drag; z-index above the neighbor pane (xterm) so it is picked up. */
+.pane-gutter::after {
+  content: "";
+  position: absolute;
+  z-index: 5;
+}
+.pane-gutter.row::after { top: 0; bottom: 0; left: -8px; right: -8px; }
+.pane-gutter.col::after { left: 0; right: 0; top: -8px; bottom: -8px; }
+
+/* Pane menu (right click) */
+.pane-menu {
+  position: fixed;
+  z-index: 200;
+  min-width: 160px;
+  padding: 4px;
+  background: var(--bg-sheet);
+  border: 1px solid var(--border-medium);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.pane-menu-item {
+  text-align: left;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--ui-font-family);
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pane-menu-item:hover { background: var(--bg-control); color: var(--text-primary); }
+/* To the right of an item, its key (once learned, the menu is not needed). */
+.pane-menu-item { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.pane-menu-key {
+  font-family: var(--ui-font-family);
+  font-size: 11px;
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+/* Startup window size setting */
+.desktop-only { display: none; }
+@media (min-width: 601px) { .desktop-only { display: block; } }
+.size-fields { display: flex; align-items: center; gap: 8px; }
+.size-input {
+  width: 64px;
+  padding: 6px 8px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-input);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-family: var(--ui-font-family);
+  font-size: 13px;
+  text-align: center;
+}
+.size-x { color: var(--text-muted); }
+
+/* Zoom: temporarily maximize the active pane over the whole host */
+.pane-leaf.pane-zoomed {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+
+/* Status footer (orientation: where the focus is now) */
+#pane-status {
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  /* UI chrome text size (--ui-font-size). Height 28px. */
+  font-size: var(--ui-font-size);
+  font-family: var(--ui-font-family);
+  /* The actual background and text colors are overwritten from JS by applySettingsToAll() with the terminal
+     color scheme (THEMES[scheme].terminal), so the footer follows the terminal like its status line. These
+     values are only the fallback before that. */
+  color: var(--text-secondary, #cbd5e1);
+  background: var(--bg-bar, rgba(16, 18, 24, 0.94));
+  /* A neutral gray line visible on both light and dark scheme backgrounds marks the border with the terminal
+     (same method as .pane-gutter). */
+  border-top: 1px solid rgba(128, 128, 128, 0.35);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: none;
+}
+
+/* Draw the vertical split pane icon ourselves (a font glyph depends on the baseline and sits off center). A tall
+   frame + center line = left/right panes. Color is currentColor to follow the scheme. */
+.pane-status-glyph {
+  display: inline-block;
+  position: relative;
+  /* Integer geometry for symmetry (1px border + center line at left:4px). Width 9: left cell 1..4, line 4..5,
+     right cell 5..8, 3px inside each. Half values (1.5px/0.75px) round asymmetrically on Retina. */
+  width: 9px;
+  /* Height 12. Width stays 9 for the reason above. */
+  height: 12px;
+  border: 1px solid currentColor;
+  border-radius: 1px;
+  margin-right: 7px;
+  flex: 0 0 auto;
+  opacity: 0.85;
+}
+.pane-status-glyph::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 1px;
+  background: currentColor;
+}
+
+/* `87 × 24` shown briefly at the center of a pane when its size changes (sizeReadout.ts). */
+.size-overlay {
+  position: absolute;
+  /* Center with margin. With `transform: translate(-50%, -50%)`, an odd box width or height lands on a half pixel
+     and text blurs. */
+  inset: 0;
+  margin: auto;
+  width: fit-content;
+  height: fit-content;
+  z-index: 50;
+  /* Follows the UI text size, not the terminal font: a fixed large size looks out of place when the terminal
+     font is small. */
+  padding: 0.4em 1em;
+  /* Colors from the terminal scheme. A white frame is too loud, so a line of faded text color (same as the search
+     field; visible on light schemes too). */
+  background: var(--term-bg, #14161c);
+  border: 1px solid color-mix(in srgb, var(--term-fg, #e2e8f0) 40%, transparent);
+  border-radius: 8px;
+  color: var(--term-fg, #fff);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  font-size: var(--ui-font-size);
+  font-weight: 600;
+  letter-spacing: 1px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.size-overlay.show { opacity: 1; }
+
+/* ─── Settings Gear Button (in Tab Bar) ─────────────── */
+.tab-settings {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 16px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.12s ease;
+  /* Right alignment is handled by .tab-actions(flex-shrink:0) + .tab-scroll(flex:1), so no margin-left:auto
+     is needed here. */
+}
+
+/* Menu and gear are both SVGs (MENU_SVG / GEAR_SVG in tabs.ts, same size). Remove the baseline gap of inline
+   elements and center them in the box. */
+.tab-settings svg {
+  display: block;
+}
+
+/* Dot on the gear when a new version is available (there is a row to install it in Settings -> General,
+   `updater.rs`). */
+.tab-settings.tab-gear { position: relative; }
+.tab-settings.tab-gear.has-update::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent, #a3e635);
+}
+
+.tab-settings:hover {
+  color: var(--text-primary);
+  background: var(--bg-control);
+}
+
+/* The settings window fills the window even under 600px wide: the default of "Settings Overlay" (in
+   settings.css) is a bottom sheet (bottom aligned, 85% high, up to 480px, handle, slide up), which in a narrow
+   window leaves a gap on top and sits off center. While narrow, no left nav; sections stack with headings. */
+@media (max-width: 600px) {
+  .view-settings #settings-overlay { align-items: stretch; justify-content: stretch; }
+  .view-settings #settings-backdrop { display: none; }
+  .view-settings #settings-sheet {
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    border: none;
+    border-radius: 0;
+    animation: none;
+  }
+  .view-settings .sheet-handle-bar { display: none; }
+}
+

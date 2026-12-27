@@ -1,0 +1,13 @@
+# Under the cherry trees: a sample picture, darkened, with petals in front of it.
+type = "backdrop"
+label = { en = "Under the Cherry Trees", ja = "桜の木の下" }
+image = "sakura-canopy.jpg"
+dim = 0.78
+shape = "petal"
+color = "#f9b8cf"
+count = 18
+size = [7, 13]
+duration = [14, 24]
+drift = [-120, 120]
+spin = [180, 540]
+opacity = [0.45, 0.75]

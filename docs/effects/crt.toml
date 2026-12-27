@@ -1,0 +1,9 @@
+# A CRT: scanlines, a phosphor grille and darker corners, no colour.
+# For a green one add: tint = 1 and tintColor = "#33ff66" (amber: "#ffb000").
+type = "effect"
+label = { en = "CRT", ja = "ブラウン管" }
+scanline = 0.25
+scanlineSize = 2
+mask = 0.16
+maskSize = 3
+vignette = 0.18

@@ -1,0 +1,94 @@
+/* ─── Screen effects (`effectRules.ts`) ──────────────────────────────────────
+ * Scanlines and a vertical RGB grid over the terminal surface (pane content). Off by default (no
+ * `<html data-effect>`). There is no flicker or glow: a glow would blur the whole screen continuously.
+ *
+ *   1. 50/50 top to bottom at `--crt-scanline-size`: horizontal scanlines
+ *   2. R→G→B left to right at `--crt-mask-size`: vertical phosphor grid
+ *   Horizontal stripes alone look like blinds; adding 2 gives the CRT texture.
+ *
+ * Placed on `.pane-body::after`, so it follows panes by CSS alone (no DOM added). Not clickable
+ * (pointer-events: none), so selection and scrolling reach the terminal below. */
+html[data-effect] .pane-body::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  background:
+    /* (3) Darken the four corners (curved tube). Without it, scanlines and CRT tube look the same. */
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 70%, rgba(0, 0, 0, var(--crt-vignette)) 100%),
+    /* Scanline color is the terminal background: with black on a light scheme, stripes show on the white and black
+       text swallows them. With the background color, dark schemes look as before (background is near black) and
+       light schemes cut the text with white, so either way the lines sit on the text. */
+    linear-gradient(
+      to bottom,
+      transparent 50%,
+      color-mix(in srgb, var(--term-bg, #000) calc(var(--crt-scanline-opacity) * 100%), transparent) 50%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(255, 0, 0, var(--crt-mask-opacity)),
+      rgba(0, 255, 0, calc(var(--crt-mask-opacity) / 3)),
+      rgba(0, 0, 255, var(--crt-mask-opacity))
+    );
+  background-size:
+    100% 100%,
+    100% var(--crt-scanline-size),
+    var(--crt-mask-size) 100%;
+}
+/* A preset is a set of values (data). `effectRules.ts` puts them directly on `<html>` (built-ins and plugin
+   ones alike). */
+
+/* Color (monochrome phosphor, `tint` / `tintColor`): the pane content passes through a chain of built-in CSS
+ * filters (`tintFilterSteps` in `effectRules.ts` puts them in `--effect-tint-filter`).
+ * Not an SVG `filter: url(#…)`, because Linux WebKitGTK does not apply it to GPU-composited layers (WebGL canvas).
+ * Not a color layer with `mix-blend-mode` either: while the terminal is transparent (background image) there is
+ * nothing to blend with and transparent areas get painted. Filters leave alpha alone, so the image is not tinted. */
+html[data-effect-tint] .pane-body {
+  filter: var(--effect-tint-filter);
+}
+/* The board (a surface continuing the terminal) gets the same color.
+ * Not the tab strip (its chips and text) nor the footer. Scanlines and grid are for the terminal surface only. */
+html[data-effect-tint] #board {
+  filter: var(--effect-tint-filter);
+}
+/* The tab strip gets the color on its background only: the strip is painted with the terminal background, and
+ * next to a tinted terminal the untinted black would make the top right and left gaps float. A `filter` on the
+ * strip would also change tab chips and text, so a background layer (`::before`) at the bottom of the strip gets
+ * it. The window control marks are tinted too. */
+html[data-effect-tint] #tab-bar {
+  position: relative;
+  isolation: isolate; /* keeps the background layer (z-index:-1) inside the strip */
+  background: transparent;
+  /* Remove the bottom border (transparent, 1px) and add that 1px to the height (37px in total as before). The
+   * untinted base would show as a line there; extending the background layer downward does not help because the
+   * strip's `overflow: hidden` clips at the border. */
+  border-bottom-width: 0;
+  height: 37px;
+}
+html[data-effect-tint] #tab-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--term-bg, var(--bg-bar));
+  filter: var(--effect-tint-filter);
+  pointer-events: none;
+}
+html[data-effect-tint] #window-controls-layer {
+  filter: var(--effect-tint-filter);
+}
+/* While the terminal is not transparent, paint the pane surface with the background color so the filter applies
+   to it too. Otherwise the top 5px (`.pane-progress`) and the leftover below the last row stay transparent and
+   the untinted `#terminal-backdrop` shows. Not painted while transparent (background image or motion): it would
+   hide the picture (which by design is not tinted, see above). */
+html[data-effect-tint]:not([data-term-transparent]) .pane-body {
+  background-color: var(--term-bg, #0a0a0b);
+}
+/* While the terminal is not transparent, the backdrop below (`#terminal-backdrop`, background color only) gets the
+ * same color too: the untinted color showed through gaps the pane surface does not reach (such as 1px above the
+ * pane) as a line. Not applied while transparent, so pictures are not tinted. */
+html[data-effect-tint]:not([data-term-transparent]) #terminal-backdrop {
+  filter: var(--effect-tint-filter);
+}
+

@@ -1,0 +1,256 @@
+/* Board tabs (board / changes / history / issues, `boardGit.ts`). */
+.board-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 6px 6px 0 8px;
+  border-bottom: 1px solid var(--board-line);
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.board-tabs .board-where, .board-tabs .board-btn { align-self: center; margin-bottom: 3px; }
+.board-tabs .board-where { flex-shrink: 1000; } /* gives way before the tab names do */
+.board-tab {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: none;
+  background: transparent;
+  color: var(--board-muted);
+  font: inherit;
+  padding: 4px 10px 5px;
+  border-radius: 6px 6px 0 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.board-tab:hover { background: var(--board-code-bg); }
+.board-tab.active { color: var(--board-fg); background: var(--board-code-bg); font-weight: 600; }
+.board-tab-count:not(:empty) { margin-left: 6px; opacity: 0.75; font-weight: 400; }
+/* When the tab row does not fit, hide the counts first (names truncate last, `boardTabsFit.ts`). */
+.board-tabs.no-counts .board-tab-count { display: none; }
+#board-body.hidden, #board-git.hidden, #board-space.hidden { display: none; }
+#board-git, #board-space {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 6px 0 24px;
+  font-size: var(--board-font-size, var(--ui-font-size));
+  user-select: text;
+}
+.git-note { padding: 8px 16px; color: var(--board-muted); }
+.git-bar { display: flex; align-items: center; gap: 8px; padding: 2px 12px 6px; color: var(--board-muted); min-width: 0; }
+.git-bar .git-bar-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.git-row {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 3px 16px;
+  cursor: pointer;
+  min-width: 0;
+}
+.git-row:hover { background: var(--board-code-bg); }
+.git-row.static { cursor: default; }
+/* Row selected with keys (`boardGit.ts`). A left line is added only while the board has focus; the selection stays
+ * visible after leaving (and resumes from there). */
+.git-row.selected, .git-issue-link.selected { background: var(--board-code-bg); }
+#board-git:focus-within .git-row.selected { box-shadow: inset 2px 0 0 var(--board-accent); }
+#board-space .git-row.selected { background: var(--board-code-bg); }
+#board-space:focus-within .git-row.selected { box-shadow: inset 2px 0 0 var(--board-accent); }
+#board-git:focus-within .git-issue-link.selected { outline: 1px solid var(--board-accent); }
+#board-git:focus, #board-body:focus, #board-space:focus { outline: none; }
+
+/* The space tab (`boardSpace.ts`). Rows borrow `.git-row` of the git tab. */
+.board-tab.space-drop-target {
+  box-shadow: inset 0 0 0 2px var(--board-accent);
+  background: var(--board-code-bg);
+}
+#board-space.space-drop-target { box-shadow: inset 0 0 0 1px var(--board-accent); } /* dropping at the top level (not filled) */
+/* Folder row being dropped into; cut rows (faded until pasted). */
+#board-space .space-row.space-drop-row { box-shadow: inset 0 0 0 1px var(--board-accent); background: var(--board-code-bg); }
+#board-space .space-row.space-cut { opacity: 0.45; }
+/* Tree row icons (`fileIcon.ts`, space and "Changes"): folders in the accent color. */
+.file-icon { flex: 0 0 1.3em; font-family: "Symbols Nerd Font Mono", monospace; color: var(--board-muted); text-align: center; }
+.file-icon.is-folder { color: var(--board-accent); }
+
+.space-row .space-size { min-width: 4.5em; text-align: right; color: var(--board-muted); }
+/* Usage: elapsed time when sorted by age, and the meter under the heading (yellow at 80%, red at 95%,
+   `spaceSort.ts`). */
+.git-row.space-row .space-age { min-width: 0; color: var(--board-muted); opacity: 0.8; }
+/* Inside the heading row: the usage text does not shrink; the bar takes the rest. */
+.git-bar.has-meter .git-bar-title { flex: 0 1 auto; }
+.space-meter { flex: 1 1 3em; min-width: 2em; height: 3px; margin: 0 4px; border-radius: 2px; background: color-mix(in srgb, var(--board-muted) 25%, transparent); overflow: hidden; }
+.space-meter-fill { height: 100%; background: var(--board-accent); }
+.space-meter.is-warn .space-meter-fill { background: #eab308; }
+.space-meter.is-full .space-meter-fill { background: var(--git-del, #ef4444); }
+.git-bar .space-sort { font-size: 0.9em; }
+.space-row.space-absent .git-path { color: var(--board-muted); }
+.space-row .space-badge { flex: 0 0 auto; font-size: 0.85em; color: var(--board-muted); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; opacity: 0.8; }
+.space-row .space-fetch, .space-row .space-insert-path { flex: 0 0 auto; padding: 0 6px; }
+.space-row .space-insert-path { opacity: 0; }
+.space-row:hover .space-insert-path, .space-row.selected .space-insert-path { opacity: 1; }
+.space-empty { display: flex; flex-direction: column; gap: 6px; }
+.space-empty code { font-family: ui-monospace, "Sarasa Term J", Menlo, Consolas, monospace; /* same as pre.git-text */ color: var(--board-fg); }
+.space-flash { color: var(--board-fg); }
+/* Chevrons are Nerd Font (chevron in `fileIcon.ts`); file rows get an empty slot of the same width. */
+.git-row .git-chevron { flex: 0 0 1em; width: 1em; font-family: "Symbols Nerd Font Mono", monospace; font-size: 0.8em; line-height: inherit; align-self: center; text-align: center; color: var(--board-muted); }
+.git-row.git-dir .git-path { color: var(--board-muted); }
+/* Root row (`~/.argo/space/`, rootRow in `boardSpace.ts`): same shape as folder rows, path a bit stronger in
+   the text color. */
+.space-row.space-root { padding-left: 16px; }
+/* Logged out: the tab is a column with "Log in" (in place of the usage bar) pinned at the bottom right, stuck
+   there when content is long. `display` applies only when not hidden (it has the same specificity as
+   `#board-space.hidden`, so written bare it would defeat hiding). */
+#board-space.is-signed-out:not(.hidden) { display: flex; flex-direction: column; }
+#board-space.is-signed-out > * { flex-shrink: 0; }
+.space-sign-in-foot { margin-top: auto; position: sticky; bottom: -24px; display: flex; justify-content: flex-end; padding: 8px 12px 0; background: var(--board-bg); }
+.space-row.space-root .git-path { color: var(--board-fg); font-family: ui-monospace, "Sarasa Term J", Menlo, Consolas, monospace; }
+.git-row.git-dir .git-count { flex: 0 0 auto; color: var(--board-muted); opacity: 0.8; font-variant-numeric: tabular-nums; }
+/* Empty folder of a space (this computer only, `boardSpace.ts`): a small mark instead of a count. */
+.git-row.git-dir .git-count.space-local-dir { font-size: 0.8em; font-style: italic; opacity: 0.6; }
+.git-bar .git-tree-toggle { font-size: 0.9em; }
+.git-row.static:hover { background: transparent; }
+.git-row .git-path, .git-row .git-subject { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Same width for the add/delete column (names line up). */
+.git-row .git-stat { flex: 0 0 auto; min-width: 5.5em; font-variant-numeric: tabular-nums; }
+/* Leaned toward the text color: plain red is too dark to read over a picture background. */
+.git-add { color: var(--git-add, color-mix(in srgb, #22c55e 70%, var(--board-fg))); }
+.git-del { color: var(--git-del, color-mix(in srgb, #ef4444 55%, var(--board-fg))); }
+.git-mono, .git-row .git-graph, .git-row .git-hash {
+  font-family: ui-monospace, "Sarasa Term J", Menlo, Consolas, monospace;
+}
+.git-row .git-graph { flex: 0 0 auto; white-space: pre; color: var(--board-muted); }
+.git-row .git-hash { flex: 0 0 auto; color: var(--board-accent); }
+/* Ref names (HEAD -> main, origin/main …) get long and pushed the subject out of view: narrow them. */
+.git-row .git-refs { flex: 0 1 auto; max-width: 40%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--board-accent); opacity: 0.8; }
+pre.git-text {
+  margin: 0;
+  padding: 0 16px;
+  font-family: ui-monospace, "Sarasa Term J", Menlo, Consolas, monospace;
+  font-size: 0.92em;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+pre.git-text .git-meta { color: var(--board-muted); }
+pre.git-text .git-hunk { color: var(--board-accent); }
+
+/* ─── Linux: rounded window corners (experimental, `roundedCorners.ts`) ──────────────────────────
+ * The window is transparent (transparent in tauri.linux.conf.json). html is see-through, body carries the
+ * background and corners and clips content. A thin edge line is overlaid with ::after (so children do not cover
+ * it). Not applied when maximized or fullscreen (.window-square). */
+html.platform-linux {
+  --window-radius: 12px;
+  background-color: transparent;
+  /* Without a background on html, the body background propagates to the whole window (canvas) and paints outside
+   * the rounded corners (CSS background propagation). One transparent image stops it. */
+  background-image: linear-gradient(transparent, transparent);
+}
+html.platform-linux body {
+  border-radius: var(--window-radius);
+  overflow: hidden;
+  /* position: fixed children (window chips, footer) are not clipped by overflow; clip-path does clip them */
+  clip-path: inset(0 round var(--window-radius));
+}
+html.platform-linux body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  border-radius: var(--window-radius);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10);
+  pointer-events: none;
+  z-index: 2147483647;
+}
+html.platform-linux.window-square {
+  --window-radius: 0px;
+}
+html.platform-linux.window-square body::after {
+  box-shadow: none;
+}
+/* Branch mark (bundled Nerd Font, `public/fonts/README.md`). */
+.pane-status-git-icon {
+  font-family: "Symbols Nerd Font Mono";
+  margin-right: 0.35em;
+}
+/* Issue number (opens on the web when pressed, `boardGit.ts`). */
+.git-issue-link {
+  border: none;
+  background: transparent;
+  color: var(--board-accent);
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.git-issue-link:hover { opacity: 0.8; }
+
+/* Linux: footer text looks 1px high (glyph shapes differ within the font's vertical margins). Move the text 1px
+   down for equal space, keeping the outer height (28px - 1px). The pane mark (`.pane-status-glyph`) is a box and
+   centers regardless of font, so it is moved back 1px. Only Linux is adjusted; Mac and Windows use other fonts. */
+.platform-linux #pane-status { height: 27px; padding-top: 1px; }
+.platform-linux #pane-status .pane-status-glyph { top: -1px; }
+
+/* Space tab: context menu, rename, delete confirmation (`boardSpace.ts`). */
+.space-renaming { cursor: default; }
+.space-rename-input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: var(--board-fg);
+  background: var(--board-code-bg);
+  border: 1px solid var(--board-accent);
+  border-radius: 4px;
+  padding: 0 4px;
+  outline: none;
+}
+.space-confirm {
+  /* Right under the row being deleted: one line of question + one of buttons (content width only). */
+  width: fit-content;
+  max-width: calc(100% - 28px);
+  margin: 4px 12px 8px 16px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--board-line);
+  background: var(--board-code-bg);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.space-confirm-text { overflow-wrap: anywhere; }
+.space-confirm-actions { display: flex; gap: 8px; }
+.space-confirm .board-guide-btn { padding: 2px 12px; }
+/* Only the final [Delete] is red (Delete in the menu is the normal color). */
+.board-guide-btn.space-danger { border-color: #ef4444; color: #ef4444; }
+.board-guide-btn.space-danger:hover { background: color-mix(in srgb, #ef4444 15%, transparent); }
+
+/* While drawing a board diagram, mermaid builds it in an element at the end of <body>. Left in the layout it
+ * pushes the panes up for a moment and resizes every terminal. */
+body > [id^="dboard-mermaid-"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  visibility: hidden;
+}
+
+/* Claude's memory (`memoryPanel.ts`). */
+#account-memory.hidden, #account-memory .hidden { display: none; }
+.setting-row.memory-line { padding-top: 0; }
+.setting-row.memory-line:has(> :empty) { display: none; }
+.memory-phrase { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: var(--ui-font-size); color: var(--text-primary); user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
+.confirm-dialog.memory-dialog { width: min(620px, calc(100vw - 48px)); font-family: var(--ui-font-family); font-size: var(--ui-font-size); }
+.memory-dialog > div > p { margin: 0; padding: 10px 20px 0; line-height: 1.6; }
+.memory-dialog .setting-text-input { width: 100%; margin-left: 0; }
+.memory-folder { color: var(--text-muted); overflow-wrap: anywhere; }
+.memory-projects { max-height: 45vh; overflow-y: auto; margin: 10px 20px 0; }
+.memory-project { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.memory-project > span:first-of-type { min-width: 0; overflow-wrap: anywhere; }
+.memory-projects summary { cursor: pointer; padding: 3px 0; color: var(--text-muted); }
+.memory-project-notes { margin-left: auto; color: var(--text-muted); }

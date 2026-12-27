@@ -1,0 +1,302 @@
+/* ─── Paint the tab strip with the terminal background (like Ghostty; only the tabs look raised) ───
+   The strip continues the terminal (no divider), and tabs are chips of faded terminal text color. They change
+   with the scheme (`applySettingsToAll` sets `--term-bg` / `--term-fg`; the settings window has no strip). */
+#tab-bar {
+  background: var(--term-bg, var(--bg-bar));
+  border-bottom-color: transparent;
+}
+/* The selected tab has the same material as the board card (4% fill, 18% border, `#board`).
+ * Unselected tabs are fainter (2%), 4% on hover. */
+#tab-bar .tab-item {
+  background: color-mix(in srgb, var(--term-fg, #e2e8f0) 2%, transparent);
+  border-color: color-mix(in srgb, var(--term-fg, #e2e8f0) 10%, transparent);
+  color: color-mix(in srgb, var(--term-fg, #e2e8f0) 60%, transparent);
+}
+#tab-bar .tab-item:hover {
+  background: color-mix(in srgb, var(--term-fg, #e2e8f0) 4%, transparent);
+  color: color-mix(in srgb, var(--term-fg, #e2e8f0) 80%, transparent);
+}
+#tab-bar .tab-item.active {
+  background: color-mix(in srgb, var(--term-fg, #e2e8f0) 4%, transparent);
+  border-color: color-mix(in srgb, var(--term-fg, #e2e8f0) 18%, transparent);
+  color: var(--term-fg, var(--text-primary));
+}
+/* While a screen effect tint (fluorescent / amber) is on, only the strip background is tinted (see "the tab strip
+ * gets the color on its background only"). Chip backgrounds are translucent, so the tint underneath would show
+ * through and leave only white text: paint them opaque with the untinted colors mixed over `--term-bg`. */
+html[data-effect-tint] #tab-bar .tab-item {
+  background: color-mix(in srgb, var(--term-fg, #e2e8f0) 2%, var(--term-bg, #0a0a0b));
+  border-color: color-mix(in srgb, var(--term-fg, #e2e8f0) 10%, var(--term-bg, #0a0a0b));
+}
+html[data-effect-tint] #tab-bar .tab-item:hover {
+  background: color-mix(in srgb, var(--term-fg, #e2e8f0) 4%, var(--term-bg, #0a0a0b));
+}
+html[data-effect-tint] #tab-bar .tab-item.active {
+  background: color-mix(in srgb, var(--term-fg, #e2e8f0) 4%, var(--term-bg, #0a0a0b));
+  border-color: color-mix(in srgb, var(--term-fg, #e2e8f0) 18%, var(--term-bg, #0a0a0b));
+}
+/* Buttons in the strip (new tab, menu, ×, window buttons) also use the terminal text color, readable on light
+   schemes. */
+#tab-bar .tab-add,
+#tab-bar .tab-settings,
+#tab-bar .tab-close,
+#tab-bar .win-btn {
+  color: color-mix(in srgb, var(--term-fg, #e2e8f0) 70%, transparent);
+}
+#tab-bar .tab-add:hover,
+#tab-bar .tab-settings:hover,
+#tab-bar .win-btn:hover {
+  color: var(--term-fg, var(--text-primary));
+  background: color-mix(in srgb, var(--term-fg, #e2e8f0) 12%, transparent);
+}
+#tab-bar .win-close:hover { color: #fff; background: #e81123; }
+
+/* ─── In-page search (`search.ts`): floats at the top right of the terminal. Colors from the terminal scheme (like board and tab strip). */
+#search-box {
+  position: absolute;
+  top: 8px; /* top right */
+  right: 18px;
+  z-index: 6;
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: var(--term-bg, var(--bg-sheet-solid, #14161c));
+  border: 1px solid color-mix(in srgb, var(--term-fg, #e2e8f0) 22%, transparent);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  color: var(--term-fg, var(--text-primary));
+  font-family: var(--ui-font-family); /* overridden with the terminal font on open (openSearch in `search.ts`) */
+  font-size: var(--ui-font-size);
+  max-width: calc(100% - 36px); /* in a narrow pane the field shrinks rather than overflow */
+}
+#search-box.open { display: flex; }
+/* The border is on `.search-field`, which wraps the magnifier too, so the magnifier looks inside the field. */
+#search-box .search-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 1 auto;
+  min-width: 0;
+  background: color-mix(in srgb, var(--term-fg, #e2e8f0) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--term-fg, #e2e8f0) 18%, transparent);
+  border-radius: 6px;
+  padding: 0.3em 0.55em; /* room around the text, proportional to the font size */
+}
+#search-box .search-field:focus-within { border-color: color-mix(in srgb, var(--term-fg, #e2e8f0) 45%, transparent); }
+#search-box input {
+  width: 13em; /* field width */
+  min-width: 4em;
+  flex: 0 1 auto;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  padding: 0;
+  outline: none;
+}
+#search-box .search-icon {
+  font-family: "Symbols Nerd Font Mono";
+  color: color-mix(in srgb, var(--term-fg, #e2e8f0) 62%, transparent);
+}
+#search-box .search-count {
+  /* Always starts at "0/0" and takes 8 characters ("123/4567"), so arrows do not move as counts grow. */
+  min-width: 8ch;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: color-mix(in srgb, var(--term-fg, #e2e8f0) 62%, transparent);
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+#search-box .search-btn {
+  font: inherit;
+  color: color-mix(in srgb, var(--term-fg, #e2e8f0) 70%, transparent);
+  /* A border so it reads as a button, same color as the field. */
+  background: color-mix(in srgb, var(--term-fg, #e2e8f0) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--term-fg, #e2e8f0) 18%, transparent);
+  border-radius: 6px;
+  padding: 0.3em 0.55em; /* same height as the field */
+  line-height: inherit;
+  cursor: pointer;
+}
+/* Previous / next are one set (shared border between them). × is set apart so it looks like a different thing. */
+#search-box .search-nav { display: flex; }
+#search-box .search-nav .search-btn:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+#search-box .search-nav .search-btn:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -1px; }
+#search-box .search-close { margin-left: 6px; }
+#search-box .search-btn:hover { background: color-mix(in srgb, var(--term-fg, #e2e8f0) 12%, transparent); color: var(--term-fg, inherit); }
+#search-box .search-btn.on { background: color-mix(in srgb, var(--term-fg, #e2e8f0) 18%, transparent); color: var(--term-fg, inherit); }
+
+/* Destination shown when hovering a terminal link (`terminalLinks.ts`): same look as the search field and
+   copy note. Not clickable. */
+#link-hint {
+  position: fixed;
+  z-index: 400;
+  max-width: min(70vw, 720px);
+  pointer-events: none;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--term-bg, var(--bg-sheet-solid, #14161c));
+  color: var(--term-fg, var(--text-primary, #e2e8f0));
+  border: 1px solid color-mix(in srgb, var(--term-fg, #e2e8f0) 22%, transparent);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  font-family: var(--ui-font-family);
+  font-size: calc(var(--ui-font-size) * 0.85);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 80ms ease;
+}
+#link-hint.show { opacity: 1; }
+
+/* Tab of an unwatched pane that rang a bell or notification (`attention.ts`): a small dot at the chip's top
+   left. Cleared by looking at the pane. */
+#tab-bar .tab-item.attention::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--term-accent, var(--accent, #a3e635));
+}
+
+
+/* ─── Running line (`progress.ts`, OSC 9;4) in the 5px space on top of a pane (padding-top of `.pane-body`).
+   The line box is the whole 5px (so glows are not cut), the line itself 1px up from the bottom.
+   Shape (data-style): ghostty (default: faint track + 1px thicker line moving back and forth) / material (grows
+   as it advances, the tail catching up) / bar (only the short line) / flow (a soft band moving one way).
+   Color (data-color): blue (default) / red / orange / accent (ANSI blue of the scheme). None glow. */
+.pane-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+  /* Default is plain blue (no glow). Colors: blue / red / the scheme's ANSI blue. */
+  --progress-color: #3b82f6;
+  --progress-track: color-mix(in srgb, var(--progress-color) 35%, transparent);
+  --progress-glow: none;
+}
+.pane-progress[data-color="red"] {
+  --progress-color: #ef4444;
+}
+.pane-progress[data-color="orange"] {
+  --progress-color: #f97316; /* orange */
+}
+/* Follow the scheme: the scheme color as is, with a faint track of it. */
+.pane-progress[data-color="accent"] {
+  --progress-color: var(--term-blue, #3b82f6); /* the scheme's ANSI blue (cursor colors are often gray) */
+  --progress-track: color-mix(in srgb, var(--progress-color) 35%, transparent);
+  --progress-glow: none;
+}
+/* State colors override shape and color choices (error and pause are always red and yellow).
+   With red chosen it equals the error color; errors do not move (they stop at the value), so motion tells them apart. */
+.pane-progress[data-state="error"] { --progress-color: #ef4444; --progress-track: color-mix(in srgb, #ef4444 35%, transparent); --progress-glow: none; }
+.pane-progress[data-state="paused"] { --progress-color: #eab308; --progress-track: color-mix(in srgb, #eab308 35%, transparent); --progress-glow: none; }
+
+/* Track: a faint full-width line (2px). The bar shape has none. */
+.pane-progress::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1px;
+  height: 2px;
+  background: var(--progress-track);
+}
+.pane-progress[data-style="bar"]::before { display: none; }
+
+/* Moving line / progress: 3px (1px above the track). */
+.pane-progress-fill {
+  position: absolute;
+  left: 0;
+  bottom: 1px;
+  height: 3px;
+  width: 100%;
+  border-radius: 2px;
+  background: var(--progress-color);
+  box-shadow: var(--progress-glow);
+  transition: width 200ms ease;
+}
+
+/* Indeterminate, ghostty / bar: a 30% line moves back and forth, starting and ending fully hidden (left: -30%
+   puts its right end at the left edge, 100% its left end at the right edge; otherwise it is not symmetric).
+   Animated with `left` (% of the pane width): with `transform: translateX(%)` WebKit appears to keep the
+   distance from the width at start, so the line fell short of the right end after the pane widened. */
+.pane-progress[data-state="indeterminate"] .pane-progress-fill {
+  width: 30%;
+  animation: pane-progress-sweep 1.4s ease-in-out infinite alternate;
+}
+@keyframes pane-progress-sweep {
+  from { left: -30%; }
+  to { left: 100%; }
+}
+/* material: grows to the right while the back end catches up and leaves, repeating. The two ends move at
+   different speeds. */
+.pane-progress[data-style="material"][data-state="indeterminate"] .pane-progress-fill {
+  width: auto;
+  animation: pane-progress-spread 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes pane-progress-spread {
+  0%   { left: 0;    right: 100%; }
+  55%  { left: 8%;   right: 0; }
+  100% { left: 100%; right: 0; }
+}
+/* flow: a soft-edged band of light flows slowly in one direction, left to right. The band is 40% wide with
+   transparent ends; it appears from off screen and leaves at the right. `left` is used for the reason above. */
+.pane-progress[data-style="flow"][data-state="indeterminate"] .pane-progress-fill {
+  width: 40%;
+  background: linear-gradient(90deg, transparent, var(--progress-color) 50%, transparent);
+  animation: pane-progress-flow 3.2s linear infinite;
+}
+@keyframes pane-progress-flow {
+  from { left: -40%; }
+  to { left: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pane-progress[data-state="indeterminate"] .pane-progress-fill { animation: none; width: 100%; left: 0; right: auto; opacity: 0.7; }
+}
+/* The ghostty shape bounces at the ends with the whole line visible; the bar shape appears from off screen and
+   leaves, which also distinguishes the two. */
+.pane-progress[data-style="ghostty"][data-state="indeterminate"] .pane-progress-fill,
+.pane-progress:not([data-style])[data-state="indeterminate"] .pane-progress-fill {
+  animation-name: pane-progress-bounce;
+  animation-duration: 1s;
+}
+@keyframes pane-progress-bounce {
+  from { left: 0; }
+  to { left: 70%; }
+}
+
+/* Symbols mixed into titles (spinner and asterisk glyphs, `titleMarks.ts`) are drawn with a font that has them at
+   full width, not Sarasa, which has them half width (a tiny dot in one cell). Line height unchanged. */
+.title-mark {
+  font-family: "Noto Sans CJK JP", "Hiragino Sans", "Segoe UI Symbol", "Apple Symbols", sans-serif;
+  line-height: 1;
+  display: inline-block;
+  /* Noto symbols sit lower than Sarasa text, so raise them. Not vertical-align: footer and heading are flex and it
+     has no effect on flex items. */
+  position: relative;
+  top: -0.1em;
+  margin: 0 0.25em; /* keep apart from neighboring characters */
+}
+
+/* Mac has no Noto and draws them with Hiragino Sans, whose symbols do not sit as low, so the -0.1em above
+   overshoots: do not raise them there. */
+.platform-mac .title-mark {
+  top: 0;
+}
+
+/* The git chip in the footer (`paneFooter.ts`). Spaced from the title; the title's symbol margin is not
+   applied (it would glue symbol and number). */
+.pane-status-git {
+  margin-left: 1.25em;
+  opacity: 0.85;
+}
+

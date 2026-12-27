@@ -1,0 +1,7 @@
+{
+  "before": "<!-- argotty board: one section per pane below; argotty keeps the headings. An agent writes in the section marked pane:$ARGOTTY_PANE in $ARGOTTY_BOARD. -->\n\n## 1/2 ~/a <!-- pane:shell-1 -->\n\n## ✕ ~/old <!-- pane:shell-1 closed -->\n- old notes\n",
+  "id": "shell-1",
+  "body": "fresh",
+  "after": "<!-- argotty board: one section per pane below; argotty keeps the headings. An agent writes in the section marked pane:$ARGOTTY_PANE in $ARGOTTY_BOARD. -->\n\n## 1/2 ~/a <!-- pane:shell-1 -->\nfresh\n\n## ✕ ~/old <!-- pane:shell-1 closed -->\n- old notes\n",
+  "get": "fresh\n"
+}
