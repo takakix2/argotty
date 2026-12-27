@@ -107,6 +107,15 @@ bun run build
 bun tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
 ```
 
+## Support
+
+Argotty is supportware: the terminal is free, and support keeps it going.
+
+- **[Support plan](https://argotty.navii.online/#pricing)** (¥300 a month, from Settings → Account):
+  plugins, and 20 GB of space.
+- **[GitHub Sponsors](https://github.com/sponsors/takakix2)**: a way to support the work. It does
+  not unlock anything in the app.
+
 ## License
 
 The source code is licensed under the [Apache License 2.0](LICENSE). The name "Argotty" and the ship
