@@ -190,3 +190,19 @@ describe("pane actions in [keybind]", () => {
     expect(resolveShortcut(key("F", { ctrlKey: true, shiftKey: true }), false, p)).toBeNull();
   });
 });
+
+describe("moving the tab", () => {
+  test("macOS: Cmd+Shift+arrows", () => {
+    expect(matchShortcut(key("ArrowLeft", { metaKey: true, shiftKey: true }), true)).toBe("moveTabLeft");
+    expect(matchShortcut(key("ArrowRight", { metaKey: true, shiftKey: true }), true)).toBe("moveTabRight");
+  });
+  test("Linux / Windows: Ctrl+Shift+PgUp / PgDn", () => {
+    expect(matchShortcut(key("PageUp", { ctrlKey: true, shiftKey: true }), false)).toBe("moveTabLeft");
+    expect(matchShortcut(key("PageDown", { ctrlKey: true, shiftKey: true }), false)).toBe("moveTabRight");
+  });
+  // Programs select by word with these.
+  test("Ctrl+Shift+arrows stay with the terminal", () => {
+    expect(matchShortcut(key("ArrowLeft", { ctrlKey: true, shiftKey: true }), false)).toBeNull();
+    expect(matchPaneDefault(key("ArrowLeft", { ctrlKey: true, shiftKey: true }), false)).toBeNull();
+  });
+});

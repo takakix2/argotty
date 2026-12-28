@@ -11,6 +11,8 @@ export type ShortcutAction =
   | "closeTab"
   | "nextTab"
   | "prevTab"
+  | "moveTabLeft"
+  | "moveTabRight"
   | "zoomIn"
   | "zoomOut"
   | "zoomReset"
@@ -34,9 +36,9 @@ function digitOf(e: KeyboardEvent): number | null {
  *
  * Rules:
  * - macOS: `Cmd+letter`, except close-tab is `Cmd+Shift+W` (`Cmd+W` is close-pane in panes.ts).
- *   Tab switching is `Cmd+Shift+[ ]`.
+ *   Tab switching is `Cmd+Shift+[ ]`, moving the tab `Cmd+Shift+←/→`.
  * - Linux/Windows: `Ctrl+Shift+letter` (plain `Ctrl+C` stays SIGINT). Tab switching
- *   `Ctrl+PgUp/PgDn`, zoom `Ctrl + +/-/0`.
+ *   `Ctrl+PgUp/PgDn` (with Shift it moves the tab; Ctrl+Shift+arrows stay with the programs), zoom `Ctrl + +/-/0`.
  * - `+` needs Shift on many layouts, so zoom ignores Shift.
  * - Settings is `Ctrl+,` on Linux/Windows, a deliberate exception to `Ctrl+Shift+letter`: the
  *   convention is fixed (Windows Terminal, VS Code), and unlike `Ctrl+C`, `Ctrl+,` produces no ASCII
@@ -75,6 +77,8 @@ export function matchShortcut(e: KeyboardEvent, mac: boolean): ShortcutAction | 
         case "g": return "focusGit"; // to / from the board's "changes"
         case "}": case "]": return "nextTab";
         case "{": case "[": return "prevTab";
+        case "arrowleft": return "moveTabLeft";
+        case "arrowright": return "moveTabRight";
       }
     }
     return null;
@@ -108,6 +112,8 @@ export function matchShortcut(e: KeyboardEvent, mac: boolean): ShortcutAction | 
     case "g": return "focusGit";
     // Find in the screen. Not Ctrl+F, which is "forward one character" in readline.
     case "f": return "find";
+    case "pageup": return "moveTabLeft";
+    case "pagedown": return "moveTabRight";
   }
   return null;
 }
@@ -182,7 +188,7 @@ export function isGoToTab(a: ShortcutAction): a is `goToTab${1 | 2 | 3 | 4 | 5 |
 // Unknown action names and unreadable keys are ignored with a console warning (the default stays).
 
 export const SHORTCUT_ACTIONS: readonly ShortcutAction[] = [
-  "copy", "paste", "selectAll", "newTab", "closeTab", "nextTab", "prevTab",
+  "copy", "paste", "selectAll", "newTab", "closeTab", "nextTab", "prevTab", "moveTabLeft", "moveTabRight",
   "zoomIn", "zoomOut", "zoomReset", "openSettings", "toggleBoard", "toggleFooter", "focusGit", "find",
   "goToTab1", "goToTab2", "goToTab3", "goToTab4", "goToTab5", "goToTab6", "goToTab7", "goToTab8", "goToTab9",
 ];

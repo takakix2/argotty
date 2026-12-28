@@ -43,6 +43,7 @@
   white-space: nowrap;
 }
 .pane-menu-item:hover { background: var(--bg-control); color: var(--text-primary); }
+.pane-menu-item:disabled { opacity: 0.4; cursor: default; background: transparent; color: var(--text-secondary); }
 /* To the right of an item, its key (once learned, the menu is not needed). */
 .pane-menu-item { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .pane-menu-key {

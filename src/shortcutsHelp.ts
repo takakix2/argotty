@@ -19,6 +19,7 @@ export function shortcutKeyMap(mac: boolean): Record<string, string> {
 // the default.
 const HELP_ACTION: Record<string, KeyAction> = {
   newTab: "newTab", closeT: "closeTab", settings: "openSettings", board: "toggleBoard", footer: "toggleFooter", focusGit: "focusGit", find: "find",
+  tabLeft: "moveTabLeft", tabRight: "moveTabRight",
   splitR: "splitRight", splitD: "splitDown", closeP: "closePane", zoom: "zoomPane", rotate: "rotatePanes",
 };
 
@@ -46,6 +47,8 @@ function withOverrides(map: Record<string, string>, mac: boolean): Record<string
       })
       .join(" / ");
   }
+  // Help shows moving the tab as one row; with either key overridden, both are spelled out.
+  if (overrides.has("moveTabLeft") || overrides.has("moveTabRight")) map.tabMove = `${map.tabLeft} / ${map.tabRight}`;
   return map;
 }
 
@@ -61,14 +64,14 @@ function defaultKeyMap(mac: boolean): Record<string, string> {
         splitR: "Cmd+D", splitD: "Cmd+Shift+D", focus: "Cmd+Opt+←↑↓→",
         resize: "Cmd+Ctrl+←↑↓→", closeP: "Cmd+W", zoom: "Cmd+Shift+Return",
         rotate: "Cmd+Opt+O", newTab: "Cmd+T", closeT: "Cmd+Shift+W",
-        tabNav: "Cmd+Shift+] / [", tabNum: "Cmd+1…9", copy: "Cmd+C / V / A",
+        tabNav: "Cmd+Shift+] / [", tabMove: "Cmd+Shift+← / →", tabLeft: "Cmd+Shift+←", tabRight: "Cmd+Shift+→", tabNum: "Cmd+1…9", copy: "Cmd+C / V / A",
         fontZoom: "Cmd+ + / − / 0", settings: "Cmd+,", board: "Cmd+B", footer: "Cmd+J", focusGit: "Cmd+Shift+G", find: "Cmd+F",
       }
     : {
         splitR: "Alt+Shift+H", splitD: "Alt+Shift+V", focus: "Alt+←↑↓→",
         resize: "Shift+Alt+←↑↓→", closeP: "Alt+K", zoom: "Alt+Z",
         rotate: "Alt+O", newTab: "Ctrl+Shift+T", closeT: "Ctrl+Shift+W",
-        tabNav: "Ctrl+PgDn / PgUp", tabNum: "Alt+1…9", copy: "Ctrl+Shift+C / V / A",
+        tabNav: "Ctrl+PgDn / PgUp", tabMove: "Ctrl+Shift+PgUp / PgDn", tabLeft: "Ctrl+Shift+PgUp", tabRight: "Ctrl+Shift+PgDn", tabNum: "Alt+1…9", copy: "Ctrl+Shift+C / V / A",
         fontZoom: "Ctrl+ + / − / 0", settings: "Ctrl+,", board: "Ctrl+Shift+B", footer: "Ctrl+Shift+J", focusGit: "Ctrl+Shift+G", find: "Ctrl+Shift+F",
       };
 }

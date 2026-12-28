@@ -3,7 +3,7 @@
 import { sessions, activeSessionId } from "./session";
 import { copySelection, pasteToTerminal } from "./clipboard";
 import { addTab } from "./tabs";
-import { closeActiveTab, focusTabByNumber, focusTabByOffset, toggleFooter } from "./panes";
+import { closeActiveTab, focusTabByNumber, focusTabByOffset, moveActiveTab, toggleFooter } from "./panes";
 import { adjustFontSize } from "./settings";
 import { openSettings } from "./settingsEntry";
 import { isGoToTab, resolveShortcut, type ShortcutAction } from "./keymap";
@@ -58,6 +58,12 @@ function dispatch(action: ShortcutAction): boolean {
       return true;
     case "prevTab":
       focusTabByOffset(-1);
+      return true;
+    case "moveTabLeft":
+      moveActiveTab("left");
+      return true;
+    case "moveTabRight":
+      moveActiveTab("right");
       return true;
     case "zoomIn":
       // Over the board, only the board's text; the terminal's is left alone.

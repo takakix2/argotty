@@ -7,9 +7,13 @@ import { placeToShow, tabLabel, type TabLabel } from "./tabLabel";
 import { SHIP_SVG } from "./shipIcon";
 import { watchUpdate } from "./updateWatch";
 import { startShellInNewPane } from "./ptySession";
-import { addPaneTab, switchToTab, closeTabById, getPaneTabs, openActivePaneMenu } from "./panes";
+import { addPaneTab, switchToTab, closeTabById, getPaneTabs, openActivePaneMenu, moveTab, tabMoveTarget } from "./panes";
 import { openSettings } from "./settingsEntry";
-import { closePaneMenu, isPaneMenuOpen } from "./paneMenu";
+import { closePaneMenu, isPaneMenuOpen, mountMenu } from "./paneMenu";
+import { i18n } from "./i18n";
+import { shortcutKeyMap } from "./shortcutsHelp";
+import { isMac } from "./platform";
+import type { TabMove } from "./tabOrder";
 import { attentionOf, onAttentionChange } from "./attention";
 
 // ─── Action icons on the tab bar (☰ / ⚙) ─────────────────
@@ -123,6 +127,45 @@ function watchUpdateOnce(): void {
   );
 }
 
+// ─── Tab menu (right click: move the tab) ─────────────
+// Dragging a tab moves the window, so tabs are reordered from this menu.
+// The third column is the key shown beside the item (`shortcutKeyMap`); the two ends have none.
+const TAB_MOVES: readonly (readonly [TabMove, () => string, string?])[] = [
+  ["left", () => i18n.t("tab.menu.move_left"), "tabLeft"],
+  ["right", () => i18n.t("tab.menu.move_right"), "tabRight"],
+  ["first", () => i18n.t("tab.menu.move_first")],
+  ["last", () => i18n.t("tab.menu.move_last")],
+];
+
+function showTabMenu(tabId: string, x: number, y: number): void {
+  const menu = document.createElement("div");
+  menu.className = "pane-menu";
+  const keys = shortcutKeyMap(isMac());
+  for (const [move, label, keyId] of TAB_MOVES) {
+    const b = document.createElement("button");
+    b.className = "pane-menu-item";
+    const name = document.createElement("span");
+    name.textContent = label();
+    b.appendChild(name);
+    if (keyId) {
+      const kbd = document.createElement("kbd");
+      kbd.className = "pane-menu-key";
+      kbd.textContent = keys[keyId];
+      b.appendChild(kbd);
+    }
+    b.disabled = tabMoveTarget(tabId, move) === null;
+    b.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (b.disabled) return;
+      closePaneMenu();
+      moveTab(tabId, move);
+    });
+    menu.appendChild(b);
+  }
+  mountMenu(menu, x, y);
+}
+
 // ─── Tab Bar Rendering ────────────────────────────────
 // The tab bar lists tabs (= split trees). Panes are the contents of a tab and do not appear here
 // (splitting does not add a tab).
@@ -192,10 +235,17 @@ export function renderTabBar(): void {
     // Press selects. Tabs fill the bar leaving no empty space, so press and move drags the window
     // (like a title bar). `startDragging` does nothing if released without moving.
     tabEl.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0) return;
-      e.preventDefault();
+      e.preventDefault(); // every button: the terminal keeps focus
+      // Control+click is a right click on macOS: it is left to `contextmenu`.
+      if (e.button !== 0 || (isMac() && e.ctrlKey)) return;
       switchToTab(tab.id);
       if (e.pointerType === "mouse") void getCurrentWindow().startDragging().catch(() => {});
+    });
+
+    tabEl.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      closePaneMenu();
+      if (getPaneTabs().length > 1) showTabMenu(tab.id, e.clientX, e.clientY);
     });
 
     tabScroll.appendChild(tabEl);

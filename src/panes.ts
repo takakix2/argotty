@@ -36,6 +36,7 @@ import { installCopyOnSelect } from "./copyOnSelect";
 import { installProgramCopyReset } from "./osc52";
 import { loadWebGLAddon } from "./terminalSetup";
 import { renderTabBar, updateTabLabels } from "./tabs";
+import { movedIndex, type TabMove } from "./tabOrder";
 import { flashPaneSize, quietSizeFlash } from "./sizeReadout";
 import { dropTerminalBuffer } from "./terminalPersistence";
 // Call i18n.t() each time a menu is opened; do not fold labels into module constants. A
@@ -541,6 +542,26 @@ export function closeTabById(id: string): void {
   }
   renderTabBar();
   saveWorkspaceState();
+}
+
+/** Where the tab would go (null: it cannot move that way). */
+export function tabMoveTarget(id: string, move: TabMove): number | null {
+  return movedIndex(tabs.findIndex((t) => t.id === id), tabs.length, move);
+}
+
+/** Moves a tab within the bar. Which tab is active does not change. */
+export function moveTab(id: string, move: TabMove): void {
+  const to = tabMoveTarget(id, move);
+  if (to === null) return;
+  const [tab] = tabs.splice(tabs.findIndex((t) => t.id === id), 1);
+  tabs.splice(to, 0, tab);
+  renderTabBar();
+  saveWorkspaceState();
+}
+
+/** Moves the tab being viewed (Cmd+Shift+arrows / Ctrl+Shift+PgUp/PgDn). */
+export function moveActiveTab(move: TabMove): void {
+  if (activeTab) moveTab(activeTab.id, move);
 }
 
 /** Which tab and pane a session is in (used for board headings, `board.ts`). Numbers are counted
