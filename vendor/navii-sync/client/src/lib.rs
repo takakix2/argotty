@@ -115,6 +115,42 @@ pub fn logout() -> Result<(), String> {
     forget()
 }
 
+/// [`logout`] for an app whose sign-in comes and goes: Claude's memory can go on where it stopped
+/// (`claude_resume`) once the same account is back. Another account in between changes nothing of that.
+pub fn pause() -> Result<(), String> {
+    if service::state(false) != Service::NotInstalled {
+        service::uninstall(&config::home())?;
+    }
+    let _locks = lock_all()?;
+    let config = config::load_slot(Slot::Claude)?;
+    if !config.vault_id.is_empty() {
+        config::pause_claude(&config)?;
+    }
+    forget()
+}
+
+/// The account Claude's memory waits for.
+pub fn paused() -> Result<Option<String>, String> {
+    if configured_folder(Slot::Claude)?.is_some() {
+        return Ok(None);
+    }
+    Ok(config::paused()?.map(|paused| paused.email))
+}
+
+/// After `login`: goes on where `pause` stopped. Only ever joins what the account already holds: a new
+/// vault is for the person to ask for.
+pub fn claude_resume() -> Result<(), String> {
+    let paused = config::paused()?.ok_or("nothing was paused")?;
+    if !config::load()?.email.eq_ignore_ascii_case(&paused.email) {
+        return Err("paused for another account".into());
+    }
+    let mut setup = setup(Slot::Claude, &paused.folder, &paused.server)?;
+    if setup.needs_phrase() || !setup.joining() {
+        return Err("CANNOT_RESUME".into());
+    }
+    setup.join_saved()
+}
+
 /// Deletes what the server holds for this account, then the account itself, then forgets it here.
 /// The files on every machine stay.
 pub fn delete_account(password: &str) -> Result<(), String> {
@@ -178,8 +214,10 @@ fn lock_all() -> Result<[Lock; 2], String> {
 
 fn forget() -> Result<(), String> {
     let device_id = config::load()?.device_id;
-    for slot in Slot::ALL {
-        config::forget_slot(slot)?;
+    config::forget_slot(Slot::Own)?;
+    // What waits for another account is not this one's to remove.
+    if config::paused()?.is_none() {
+        config::forget_slot(Slot::Claude)?;
     }
     config::save(
         "config.json",

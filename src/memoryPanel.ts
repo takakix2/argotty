@@ -10,7 +10,7 @@ import { i18n } from "./i18n";
 const el = <T extends HTMLElement>(id: string): T | null => document.getElementById(id) as T | null;
 
 type Status = { files: number; last_sync: number; conflicts: number };
-type Overview = { status: Status | null; health: { state: string; message: string } };
+type Overview = { status: Status | null; paused: string | null; health: { state: string; message: string } };
 type Project = { id: string; name: string; notes: number; state: "separate" | "linked" | "elsewhere" };
 type Projects = { folder: string; projects: Project[] };
 type Added = { needs_phrase: boolean; made: string | null };
@@ -22,21 +22,33 @@ function explain(error: unknown): string {
   if (has("INVALID_LOGIN_CREDENTIALS") || has("INVALID_PASSWORD")) return i18n.t("settings.memory.wrong_password");
   if (has("WRONG_PHRASE")) return i18n.t("settings.memory.wrong_phrase");
   if (has("not_allowed")) return i18n.t("settings.memory.not_open");
+  if (has("20 MB for synced files")) return i18n.t("settings.memory.full");
+  const large = /^(.*): larger than 1 MB/.exec(text)?.[1];
+  if (large !== undefined) return i18n.t("settings.memory.too_large", { name: large });
   if (has("already keeping")) return i18n.t("settings.memory.busy");
   return i18n.t("settings.memory.failed", { error: text });
 }
 
+/** What to say while a log-out has stopped it: only the account it was stopped for goes on. */
+export function pausedText(paused: string, account: string | null, health: Overview["health"]): string {
+  if (account?.toLowerCase() !== paused.toLowerCase()) return i18n.t("settings.memory.paused_other");
+  if (health.state === "syncing") return i18n.t("settings.memory.syncing");
+  if (health.state === "problem" && !health.message.includes("CANNOT_RESUME")) return explain(health.message);
+  return i18n.t("settings.memory.paused");
+}
+
+let accountEmail: () => Promise<string | null> = async () => null;
 let drawing = 0;
 
 /** Reads the status again and draws the rows. */
-async function draw(): Promise<void> {
+export async function draw(): Promise<void> {
   const rows = el("account-memory");
   const line = el("memory-status");
   if (!rows || !line) return;
   const turn = ++drawing;
-  const [overview, found] = await Promise.all([invoke<Overview>("memory_overview"), invoke<Projects>("memory_projects")]);
+  const [overview, found, account] = await Promise.all([invoke<Overview>("memory_overview"), invoke<Projects>("memory_projects"), accountEmail()]);
   if (turn !== drawing) return; // a newer read is on its way
-  const { status, health } = overview;
+  const { status, paused, health } = overview;
   rows.classList.toggle("hidden", !status && found.projects.length === 0);
   el("btn-memory-stop")?.classList.toggle("hidden", !status);
   el("btn-memory-phrase")?.classList.toggle("hidden", !status);
@@ -53,7 +65,7 @@ async function draw(): Promise<void> {
       text = i18n.t("settings.memory.synced", { time, files: String(status.files) });
     }
     if (status.conflicts > 0) text += `\n${i18n.t("settings.memory.conflicts", { count: String(status.conflicts) })}`;
-  }
+  } else if (paused !== null) text = pausedText(paused, account, health);
   line.textContent = text;
   line.classList.toggle("error", health.state === "problem");
 }
@@ -114,6 +126,7 @@ function projectRows(projects: Project[]): HTMLElement[] {
 
 /** Once, when the settings screen is built. `email` is the signed-in account's. */
 export function initMemoryPanel(email: () => Promise<string | null>): void {
+  accountEmail = email;
   const dialog = el<HTMLDialogElement>("memory-dialog");
   const list = el("memory-projects");
   const password = el<HTMLInputElement>("memory-password");

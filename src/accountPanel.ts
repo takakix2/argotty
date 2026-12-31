@@ -9,7 +9,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { SYNC_URL, forgetSyncState, legalPageUrl, loadLastSynced, onSyncStatus, requestSync, syncAvailable, type SyncFailure, type SyncStatus } from "./cloudSync";
 import { i18n } from "./i18n";
-import { initMemoryPanel } from "./memoryPanel";
+import { draw as drawMemory, initMemoryPanel } from "./memoryPanel";
 import { forgetPlan, initPlanPanel, planIsBought, refreshPlan } from "./planPanel";
 import { askSpaceForget, askSpaceSync } from "./spaceAsk";
 import { SPACE_ON } from "./spaceGate";
@@ -173,6 +173,7 @@ export function initAccountPanel(onProfilesSynced: () => void): void {
   }
   void import("./syncAuth").then((auth) => {
     initPlanPanel(auth.idToken);
+    if (import.meta.env.DEV) void import("./planPreview").then((m) => m.addPlanPreview(section));
     initMemoryPanel(async () => (await auth.currentAccount())?.email ?? null);
     wire(auth, onProfilesSynced);
   });
@@ -224,6 +225,9 @@ function wire(auth: Auth, onProfilesSynced: () => void): void {
     void busy("signed-out", async () => {
       try {
         await auth.logIn(c.email, c.password);
+        // Not waited for: the memory row says how it goes.
+        const account = await auth.currentAccount();
+        if (account?.verified) void invoke("memory_resume", { email: account.email, password: c.password }).catch((e) => console.error("[memory] not resumed:", e));
         if (password) password.value = "";
         reveal(false);
         note("");
@@ -328,6 +332,7 @@ function wire(auth: Auth, onProfilesSynced: () => void): void {
     void refreshPlan();
     if (shownUid !== account.uid) {
       shownUid = account.uid;
+      void drawMemory().catch(console.error); // it depends on whose account this is
       await requestSync(); // right after logging in, or opening this screen
       onProfilesSynced();
       // Space once too: the main window runs it (`spaceAsk.ts`; running it here would make two).

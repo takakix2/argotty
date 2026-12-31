@@ -326,6 +326,7 @@ pub fn run() {
             memory::memory_add,
             memory::memory_stop,
             memory::memory_phrase,
+            memory::memory_resume,
             memory::memory_logout,
             memory::memory_delete,
         ])

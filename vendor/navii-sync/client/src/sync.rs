@@ -14,7 +14,10 @@ use sha2::Sha256;
 use std::collections::{BTreeMap, HashSet};
 
 const B64: base64::engine::GeneralPurpose = base64::engine::general_purpose::STANDARD;
-const MAX_FILE_BYTES: u64 = 25 * 1024 * 1024;
+/// The server refuses more (its limit is on the sealed form of a file this large).
+const MAX_FILE_BYTES: u64 = 1024 * 1024;
+/// The account is full. The app looks for this text to say it in its own words.
+pub const QUOTA: &str = "the 20 MB for synced files are used up, new files are not sent";
 /// Transfers running side by side.
 const AT_ONCE: usize = 8;
 /// Changes in one commit (the server takes 100).
@@ -82,6 +85,17 @@ impl Report {
         self.received + self.sent + self.deleted == 0
             && self.conflicts.is_empty()
             && self.problems.is_empty()
+    }
+
+    /// Said once, and first: it is one problem however many files it holds back.
+    fn full(&mut self) {
+        if !self.is_full() {
+            self.problems.insert(0, QUOTA.into());
+        }
+    }
+
+    fn is_full(&self) -> bool {
+        self.problems.first().is_some_and(|p| p == QUOTA)
     }
 }
 
@@ -391,7 +405,7 @@ fn push(
         if *size > MAX_FILE_BYTES {
             report
                 .problems
-                .push(format!("{rel}: larger than 25 MB, not sent"));
+                .push(format!("{rel}: larger than 1 MB, not sent"));
             continue;
         }
         let content = std::fs::read(root.join(rel)).map_err(|e| format!("{rel}: {e}"))?;
@@ -409,6 +423,8 @@ fn push(
         }
     }
     drop(clashing);
+    // Rewrites before new files: when the account is full, one that makes a file smaller must still be reached.
+    uploads.sort_by_key(|item| item.base_seq == 0);
 
     // Deletes first: after a rename that only changes case, the old name must be gone before the new one arrives.
     for group in gone.chunks(GROUP) {
@@ -457,17 +473,23 @@ fn push(
                     item.rel.clone(),
                     Some(item.sha.clone()),
                 )),
+                Err(problem) if problem.contains("\"quota\"") => report.full(),
                 Err(problem) => report.problems.push(problem),
             }
         }
         // Nothing went up: the network is gone, not one file. Stop instead of trying the rest.
-        if changes.is_empty() {
+        if changes.is_empty() && !report.is_full() {
             return Err(report
                 .problems
                 .pop()
                 .unwrap_or_else(|| "nothing could be sent".into()));
         }
-        commit(server, state, report, changes)?;
+        if !changes.is_empty() {
+            commit(server, state, report, changes)?;
+        }
+        if report.is_full() {
+            break;
+        }
     }
     Ok(())
 }
@@ -502,6 +524,7 @@ fn commit(
             }
             // Someone else got there first. The next receive brings it; make sure it looks that far back.
             "conflict" => state.since = state.since.min(outcome.seq.saturating_sub(1)),
+            "quota" => report.full(),
             other => report.problems.push(format!("{path}: {other}")),
         }
     }

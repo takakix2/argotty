@@ -79,7 +79,15 @@ function render(view: PlanView | null): void {
   if (manage) manage.hidden = !view.manage;
 }
 
+/** Development builds only (`planPreview.ts`): shown instead of the account's own plan. */
+let preview: PlanStatus | null = null;
+export function previewPlan(status: PlanStatus | null): void {
+  preview = status;
+  void refreshPlan();
+}
+
 export async function refreshPlan(): Promise<void> {
+  if (preview) return render(planView(preview));
   const status = await request<PlanStatus>("GET", "/v1/plan");
   if (!status) return render(null);
   render(planView(status));
@@ -96,7 +104,7 @@ export function forgetPlan(): void {
   bought = false;
   showError(false);
   setOffer(false);
-  render(null);
+  render(preview && planView(preview));
   tellPlan(false);
 }
 
@@ -113,6 +121,7 @@ function setOffer(open: boolean): void {
 }
 
 async function open(path: "/v1/billing/checkout" | "/v1/billing/portal", interval?: "month" | "year"): Promise<void> {
+  if (preview) return; // nothing is bought from a preview
   const answer = await request<{ url: string }>("POST", path, { lang: i18n.getActiveLanguage(), interval });
   let opened = false;
   if (answer) opened = await invoke("open_link", { url: answer.url }).then(() => true, () => false);

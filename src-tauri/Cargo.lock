@@ -4525,7 +4525,7 @@ dependencies = [
 
 [[package]]
 name = "tauri-app"
-version = "0.5.14"
+version = "0.5.15"
 dependencies = [
  "atomicwrites",
  "base64 0.22.1",

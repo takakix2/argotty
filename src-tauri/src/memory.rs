@@ -110,6 +110,8 @@ async fn blocking<T: Send + 'static>(work: impl FnOnce() -> Result<T, String> + 
 pub struct Overview {
     /// None: not set up on this computer.
     status: Option<sync::Status>,
+    /// The account whose log-out stopped it here.
+    paused: Option<String>,
     health: Health,
 }
 
@@ -117,7 +119,7 @@ pub struct Overview {
 pub async fn memory_overview(app: AppHandle) -> Result<Overview, String> {
     blocking(move || {
         let health = app.state::<Memory>().health.lock().expect("health").clone();
-        Ok(Overview { status: sync::status(Slot::Claude)?, health })
+        Ok(Overview { status: sync::status(Slot::Claude)?, paused: sync::paused()?, health })
     })
     .await
 }
@@ -206,12 +208,31 @@ pub async fn memory_phrase() -> Result<String, String> {
     blocking(sync::recovery_phrase).await
 }
 
+/// With the app's log-in: goes on where a log-out of this same account stopped. False: nothing waits for it.
+#[tauri::command]
+pub async fn memory_resume(app: AppHandle, email: String, password: String) -> Result<bool, String> {
+    blocking(move || {
+        if !sync::paused()?.is_some_and(|waiting| waiting.eq_ignore_ascii_case(&email)) {
+            return Ok(false);
+        }
+        stop(&app);
+        show(&app, "syncing", String::new());
+        let resumed = sync::login(&email, &password, false).and_then(|_| sync::claude_resume());
+        match &resumed {
+            Ok(()) => start(&app),
+            Err(message) => show(&app, "problem", message.clone()),
+        }
+        resumed.map(|()| true)
+    })
+    .await
+}
+
 /// With the app's log-out.
 #[tauri::command]
 pub async fn memory_logout(app: AppHandle) -> Result<(), String> {
     blocking(move || {
         stop(&app);
-        sync::logout()?;
+        sync::pause()?;
         show(&app, "", String::new());
         Ok(())
     })

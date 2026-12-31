@@ -50,6 +50,46 @@ struct Place {
 }
 
 const PLACE_FILE: &str = "claude.json";
+const PAUSED_FILE: &str = "claude.paused.json";
+
+/// Kept over a sign-out, beside the record of what was synced: enough to go on where it stopped once the
+/// same account signs in again, and nothing that opens anything.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Paused {
+    pub email: String,
+    pub server: String,
+    pub folder: PathBuf,
+}
+
+pub fn paused() -> Result<Option<Paused>, String> {
+    match std::fs::read(home().join(PAUSED_FILE)) {
+        Ok(bytes) => serde_json::from_slice(&bytes)
+            .map(Some)
+            .map_err(|e| format!("{PAUSED_FILE}: {e}")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(format!("{PAUSED_FILE}: {e}")),
+    }
+}
+
+/// Puts the second folder's settings aside; its record stays.
+pub fn pause_claude(config: &Config) -> Result<(), String> {
+    save(
+        PAUSED_FILE,
+        &Paused {
+            email: config.email.clone(),
+            server: config.server.clone(),
+            folder: config.folder.clone(),
+        },
+    )?;
+    remove(PLACE_FILE)
+}
+
+fn remove(file: &str) -> Result<(), String> {
+    match std::fs::remove_file(home().join(file)) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+        _ => Ok(()),
+    }
+}
 
 pub fn load_slot(slot: Slot) -> Result<Config, String> {
     let mut config = load()?;
@@ -90,20 +130,16 @@ pub fn save_slot(config: &Config) -> Result<(), String> {
         config.phrase.clone(),
         config.refresh_token.clone(),
     );
-    save("config.json", &account)
+    save("config.json", &account)?;
+    remove(PAUSED_FILE)
 }
 
 /// Removes the second folder's settings and both records.
 pub fn forget_slot(slot: Slot) -> Result<(), String> {
-    let mut files = vec![slot.state_file()];
+    remove(slot.state_file())?;
     if slot == Slot::Claude {
-        files.push(PLACE_FILE);
-    }
-    for file in files {
-        match std::fs::remove_file(home().join(file)) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.to_string()),
-            _ => {}
-        }
+        remove(PLACE_FILE)?;
+        remove(PAUSED_FILE)?;
     }
     Ok(())
 }
