@@ -9,7 +9,12 @@ describe("planView", () => {
   });
 
   test("offers to buy on a free plan", () => {
-    expect(planView(free)).toEqual({ line: "free", removeAfter: null, buy: true, manage: false });
+    expect(planView(free)).toEqual({ line: "free", removeAfter: null, buy: true, buyYearly: false, manage: false });
+  });
+
+  test("offers a year only where the server sells one, and only to someone who can buy", () => {
+    expect(planView({ ...free, can_buy_yearly: true })).toMatchObject({ buy: true, buyYearly: true });
+    expect(planView({ ...free, can_buy: false, can_manage: true, can_buy_yearly: true })).toMatchObject({ buyYearly: false });
   });
 
   test("shows a paid plan with its door to the portal", () => {
@@ -21,6 +26,6 @@ describe("planView", () => {
   });
 
   test("says when the files go after a plan has ended", () => {
-    expect(planView({ ...free, paid_until: 1, remove_after: 2, can_manage: true })).toEqual({ line: "lapsed", removeAfter: 2, buy: true, manage: true });
+    expect(planView({ ...free, paid_until: 1, remove_after: 2, can_manage: true })).toEqual({ line: "lapsed", removeAfter: 2, buy: true, buyYearly: false, manage: true });
   });
 });

@@ -18,16 +18,18 @@ export type PlanStatus = {
   /** After a plan has ended: when the server removes what only a paid space may hold. */
   remove_after: number | null;
   can_buy: boolean;
+  /** Missing from a server that sells months only. */
+  can_buy_yearly?: boolean;
   can_manage: boolean;
 };
 
-export type PlanView = { line: "free" | "paid" | "granted" | "lapsed"; removeAfter: number | null; buy: boolean; manage: boolean };
+export type PlanView = { line: "free" | "paid" | "granted" | "lapsed"; removeAfter: number | null; buy: boolean; buyYearly: boolean; manage: boolean };
 
 /** What the rows show, or null when there is nothing to say (nothing is sold and nothing is paid). */
 export function planView(s: PlanStatus): PlanView | null {
   if (!s.paid && !s.can_buy && !s.can_manage && s.remove_after === null) return null;
   const line = s.source === "granted" ? "granted" : s.paid ? "paid" : s.remove_after !== null ? "lapsed" : "free";
-  return { line, removeAfter: line === "lapsed" ? s.remove_after : null, buy: s.can_buy, manage: s.can_manage };
+  return { line, removeAfter: line === "lapsed" ? s.remove_after : null, buy: s.can_buy, buyYearly: s.can_buy && s.can_buy_yearly === true, manage: s.can_manage };
 }
 
 const el = <T extends HTMLElement>(id: string): T | null => document.getElementById(id) as T | null;
@@ -71,6 +73,10 @@ function render(view: PlanView | null): void {
   const toggle = el("btn-account-offer");
   if (toggle) toggle.hidden = !view.buy;
   if (!view.buy) setOffer(false);
+  for (const id of ["btn-account-buy-yearly", "account-yearly-note"]) {
+    const yearly = el(id);
+    if (yearly) yearly.hidden = !view.buyYearly;
+  }
   const manage = el("btn-account-manage");
   if (manage) manage.hidden = !view.manage;
 }
@@ -108,8 +114,8 @@ function setOffer(open: boolean): void {
   el("btn-account-offer")?.setAttribute("aria-expanded", String(open));
 }
 
-async function open(path: "/v1/billing/checkout" | "/v1/billing/portal"): Promise<void> {
-  const answer = await request<{ url: string }>("POST", path, { lang: i18n.getActiveLanguage() });
+async function open(path: "/v1/billing/checkout" | "/v1/billing/portal", interval?: "month" | "year"): Promise<void> {
+  const answer = await request<{ url: string }>("POST", path, { lang: i18n.getActiveLanguage(), interval });
   let opened = false;
   if (answer) opened = await invoke("open_link", { url: answer.url }).then(() => true, () => false);
   else await refreshPlan(); // it may have changed meanwhile (already paid)
@@ -118,12 +124,16 @@ async function open(path: "/v1/billing/checkout" | "/v1/billing/portal"): Promis
 
 export function initPlanPanel(idToken: Token): void {
   token = idToken;
-  for (const [id, path] of [["btn-account-buy", "/v1/billing/checkout"], ["btn-account-manage", "/v1/billing/portal"]] as const) {
+  for (const [id, path, interval] of [
+    ["btn-account-buy", "/v1/billing/checkout", "month"],
+    ["btn-account-buy-yearly", "/v1/billing/checkout", "year"],
+    ["btn-account-manage", "/v1/billing/portal", undefined],
+  ] as const) {
     const button = el<HTMLButtonElement>(id);
     button?.addEventListener("click", () => {
       button.disabled = true;
       showError(false);
-      void open(path)
+      void open(path, interval)
         .catch(console.error)
         .finally(() => (button.disabled = false));
     });

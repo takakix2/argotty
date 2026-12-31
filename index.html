@@ -528,7 +528,11 @@
                     <tr><th data-i18n="settings.plugins.title">Plugins</th><td>—</td><td data-i18n="settings.account.compare_plugins_paid">Included</td></tr>
                   </tbody>
                 </table>
-                <button type="button" id="btn-account-buy" class="setting-action-btn compact account-buy" data-i18n="settings.account.support">Support</button>
+                <p class="account-yearly-note" id="account-yearly-note" data-i18n="settings.account.yearly_note" hidden>A year at once is $30 (¥3,000 in Japan): two months free. You can switch from monthly to yearly at any time under "Manage subscription".</p>
+                <div class="account-buy">
+                  <button type="button" id="btn-account-buy" class="setting-action-btn compact" data-i18n="settings.account.support">Pay monthly</button>
+                  <button type="button" id="btn-account-buy-yearly" class="setting-action-btn compact" data-i18n="settings.account.support_yearly" hidden>Pay yearly</button>
+                </div>
               </div>
               <div class="setting-row account-text-row" id="account-plan-error" hidden><span class="account-sync-status error" data-i18n="settings.account.plan_error">Could not open the payment page. Try again later.</span></div>
             </div>

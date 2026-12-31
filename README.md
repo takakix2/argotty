@@ -111,7 +111,7 @@ bun tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
 
 Argotty is supportware: the terminal is free, and support keeps it going.
 
-- **[Support plan](https://argotty.navii.online/#pricing)** ($3 a month, ¥300 in Japan, from Settings → Account):
+- **[Support plan](https://argotty.navii.online/#pricing)** ($3 a month or $30 a year, ¥300 or ¥3,000 in Japan, from Settings → Account):
   plugins, and 20 GB of space.
 - **[GitHub Sponsors](https://github.com/sponsors/takakix2)**: a way to support the work. It does
   not unlock anything in the app.
