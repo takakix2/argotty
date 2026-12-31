@@ -175,7 +175,7 @@
   "settings.account.offer": "See the support plan",
   "settings.account.plan_error": "Could not open the payment page. Try again later.",
   "settings.account.compare_free": "Free",
-  "settings.account.compare_paid": "Support plan (¥300 / month)",
+  "settings.account.compare_paid": "Support plan ($3 / month, ¥300 in Japan)",
   "settings.account.compare_kinds": "Space",
   "settings.account.compare_kinds_free": "Text only",
   "settings.account.compare_kinds_paid": "Any file",

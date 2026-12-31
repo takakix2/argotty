@@ -95,7 +95,10 @@ const MARKERS = {
     "_cursorOffset", // keeps the cursor on its character when its line is rewrapped
   ],
   "@xterm/addon-webgl": ["__argottyNextVersion"], // makes the atlas page version a running number
-  "mermaid": [String.raw`[^\s<]+|<`], // keeps a bare `>` in flowchart labels ("x >= 50")
+  "mermaid": [
+    String.raw`[^\s<]+|<`, // keeps a bare `>` in flowchart labels ("x >= 50")
+    String.raw`(?:(b|strong)|i|em)`, // draws <b> / <i> in labels as bold / italic
+  ],
 };
 
 let patched = [];

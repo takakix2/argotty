@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import {
   dropTerminalBuffer,
   installTerminalBufferPersistence,
@@ -60,6 +60,17 @@ function installBrowserStorageMocks(): void {
     },
   });
 }
+
+// Put the real globals back: these mocks are read-only, and a test file that runs later may assign its own.
+const mocked = ["sessionStorage", "localStorage", "window"] as const;
+const originals = mocked.map((name) => Object.getOwnPropertyDescriptor(globalThis, name));
+afterAll(() => {
+  mocked.forEach((name, i) => {
+    const original = originals[i];
+    if (original) Object.defineProperty(globalThis, name, original);
+    else Reflect.deleteProperty(globalThis, name);
+  });
+});
 
 beforeEach(() => {
   storage.clear();
