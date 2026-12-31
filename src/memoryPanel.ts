@@ -84,83 +84,80 @@ function projectRow(project: Project): HTMLLabelElement {
   name.textContent = project.name === "ホームフォルダ" ? i18n.t("settings.memory.home") : project.name;
   const notes = document.createElement("span");
   notes.className = "memory-project-notes";
-  notes.textContent = project.state === "elsewhere" ? i18n.t("settings.memory.elsewhere") : String(project.notes);
+  notes.textContent = project.state === "linked" ? i18n.t("settings.memory.linked") : i18n.t("settings.memory.notes", { count: String(project.notes) });
   row.append(box, name, notes);
   return row;
 }
 
-/** Claude Code makes a project for every directory it was started in, which is soon a long list. What will
- *  be synced is said in one line; the list is folded away for those who want to change it. Preselected are
- *  the projects already linked, or on a computer with none the one with the most notes. */
+/** Preselected are the projects already linked, or on a computer with none the one with the most notes. */
 function projectRows(projects: Project[]): HTMLElement[] {
   // One with a link of the person's own cannot be chosen.
   const choosable = projects.filter((p) => p.state !== "elsewhere");
   const linked = choosable.filter((p) => p.state === "linked");
   const chosen = linked.length > 0 ? linked : choosable.slice(0, 1); // they come sorted by notes
-  const rows = choosable.map((p) => {
+  return choosable.map((p) => {
     const row = projectRow(p);
     if (chosen.includes(p)) row.querySelector("input")!.checked = true;
     return row;
   });
+}
 
-  const line = document.createElement("div");
-  const more = document.createElement("details");
-  const summary = document.createElement("summary");
-  summary.textContent = i18n.t("settings.memory.choose");
-  more.append(summary, ...rows);
-  const say = (): void => {
-    const names = [...more.querySelectorAll<HTMLInputElement>("input:checked")].map((box) => box.nextElementSibling?.textContent ?? "");
-    names.sort((a, b) => a.length - b.length); // the shortest name is the most general place
-    const [name = "", ...rest] = names;
-    line.textContent =
-      names.length === 0
-        ? i18n.t("settings.memory.choose_one")
-        : rest.length === 0
-          ? i18n.t("settings.memory.chosen", { name })
-          : i18n.t("settings.memory.chosen_more", { name, count: String(rest.length) });
-  };
-  more.addEventListener("change", say);
-  say();
-  return [line, more];
+/** The chosen projects in a few words. */
+export function chosenText(names: string[]): string {
+  const [name, ...rest] = [...names].sort((a, b) => a.length - b.length); // the shortest name is the most general place
+  if (name === undefined) return i18n.t("settings.memory.none");
+  return rest.length === 0 ? name : i18n.t("settings.memory.chosen_more", { name, count: String(rest.length) });
 }
 
 /** Once, when the settings screen is built. `email` is the signed-in account's. */
 export function initMemoryPanel(email: () => Promise<string | null>): void {
   accountEmail = email;
   const dialog = el<HTMLDialogElement>("memory-dialog");
-  const list = el("memory-projects");
+  const list = el("memory-pick");
   const password = el<HTMLInputElement>("memory-password");
   const phrase = el<HTMLInputElement>("memory-phrase-input");
   const error = el("memory-error");
   const confirm = el<HTMLButtonElement>("btn-memory-confirm");
   const cancel = el<HTMLButtonElement>("btn-memory-cancel");
-  if (!dialog || !list || !password || !phrase || !error || !confirm || !cancel) return;
+  const picked = el<HTMLButtonElement>("btn-memory-picked");
+  if (!dialog || !list || !password || !phrase || !error || !confirm || !cancel || !picked) return;
   let working = false;
+  let startText = "";
 
   const say = (text: string): void => {
     error.textContent = text;
     error.hidden = text === "";
   };
-  /** The dialog has two faces: choosing, and showing a phrase that was just made. */
-  const face = (made: string | null): void => {
-    el("memory-choose")!.hidden = made !== null;
-    el("memory-made")!.hidden = made === null;
-    el("memory-made-phrase")!.textContent = made ?? "";
-    confirm.hidden = made !== null;
-    cancel.textContent = made === null ? i18n.t("settings.memory.cancel") : i18n.t("settings.memory.close");
+  /** The dialog has three faces: what will be synced, the list of projects, and a phrase that was just made. */
+  let shown: "choose" | "pick" | "made" = "choose";
+  const face = (next: typeof shown, made = ""): void => {
+    shown = next;
+    for (const name of ["choose", "pick", "made"]) el(`memory-${name}`)!.hidden = name !== next;
+    el("memory-made-phrase")!.textContent = made;
+    confirm.hidden = next !== "choose";
+    picked.hidden = next !== "pick";
+    cancel.hidden = next === "pick";
+    cancel.textContent = next === "made" ? i18n.t("settings.memory.close") : i18n.t("settings.memory.cancel");
+    if (next !== "choose") return;
+    const boxes = [...list.querySelectorAll<HTMLInputElement>("input:checked")];
+    el("memory-chosen")!.textContent = chosenText(boxes.map((box) => box.nextElementSibling?.textContent ?? ""));
+    el("memory-copied")!.hidden = boxes.every((box) => box.disabled); // those are in the folder already
   };
 
   el("btn-memory-add")?.addEventListener("click", () => {
     void (async () => {
-      const found = await invoke<Projects>("memory_projects");
+      const [found, { status }] = await Promise.all([invoke<Projects>("memory_projects"), invoke<Overview>("memory_overview")]);
       list.replaceChildren(...projectRows(found.projects));
       el("memory-folder")!.textContent = found.folder;
-      password.placeholder = i18n.t("settings.account.password");
+      startText = i18n.t(status ? "settings.memory.confirm_add" : "settings.memory.confirm");
+      confirm.textContent = startText;
+      el("memory-careful")!.hidden = status !== null;
+      password.placeholder = i18n.t("settings.memory.password");
       phrase.placeholder = i18n.t("settings.memory.phrase");
       phrase.hidden = true;
       phrase.value = "";
       say("");
-      face(null);
+      face(status ? "pick" : "choose"); // adding starts with which ones
       dialog.showModal();
     })().catch(console.error);
   });
@@ -186,7 +183,7 @@ export function initMemoryPanel(email: () => Promise<string | null>): void {
         phrase.hidden = false;
         phrase.focus();
         say(i18n.t("settings.memory.needs_phrase"));
-      } else if (added.made) face(added.made);
+      } else if (added.made) face("made", added.made);
       else dialog.close();
     } catch (e) {
       console.error("[memory] not added:", e);
@@ -194,7 +191,7 @@ export function initMemoryPanel(email: () => Promise<string | null>): void {
     } finally {
       working = false;
       confirm.disabled = cancel.disabled = false;
-      confirm.textContent = i18n.t("settings.memory.confirm");
+      confirm.textContent = startText;
       await draw();
     }
   };
@@ -202,8 +199,22 @@ export function initMemoryPanel(email: () => Promise<string | null>): void {
     if (!working) void run().catch(console.error);
   });
   cancel.addEventListener("click", () => dialog.close());
+  el("btn-memory-pick")?.addEventListener("click", () => face("pick"));
+  picked.addEventListener("click", () => {
+    say("");
+    face("choose");
+  });
   dialog.addEventListener("cancel", (e) => {
     if (working) e.preventDefault(); // Esc
+    else if (shown === "pick") {
+      e.preventDefault();
+      face("choose");
+    }
+  });
+  // Outside the dialog. Not while the phrase is up: it is easily lost. `mousedown`, so that selecting text
+  // and letting go outside does not count.
+  dialog.addEventListener("mousedown", (e) => {
+    if (e.target === dialog && !working && shown !== "made") dialog.close();
   });
   dialog.addEventListener("close", () => {
     password.value = "";

@@ -131,7 +131,7 @@ function wireDelete(auth: Auth): void {
       if (verified) {
         const res = await fetch(`${SYNC_URL}/v1/account`, { method: "DELETE", headers: { Authorization: `Bearer ${await auth.idToken()}` } });
         if (!res.ok) throw new Error(`DELETE /v1/account: ${res.status}`);
-        await invoke("memory_delete", { idToken: await auth.idToken() });
+        await invoke("memory_delete", { email: (await auth.currentAccount())?.email ?? "", idToken: await auth.idToken() });
       }
       await auth.deleteSignIn();
     } catch (e) {

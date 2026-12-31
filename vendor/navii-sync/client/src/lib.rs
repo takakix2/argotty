@@ -137,6 +137,14 @@ pub fn paused() -> Result<Option<String>, String> {
     Ok(config::paused()?.map(|paused| paused.email))
 }
 
+/// This account is gone and will not resume. What waits for another one stays.
+pub fn forget_paused(email: &str) -> Result<(), String> {
+    match paused()? {
+        Some(waiting) if waiting.eq_ignore_ascii_case(email) => config::forget_slot(Slot::Claude),
+        _ => Ok(()),
+    }
+}
+
 /// After `login`: goes on where `pause` stopped. Only ever joins what the account already holds: a new
 /// vault is for the person to ask for.
 pub fn claude_resume() -> Result<(), String> {

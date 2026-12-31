@@ -75,6 +75,25 @@ fn signing_out_keeps_the_place_but_no_secret() {
     if let Ok(server) = std::env::var("NAVII_SYNC_TEST_SERVER") {
         against_a_server(&base, &server);
     }
+    // Deleting the other account leaves it; deleting its own takes everything.
+    put(&base, "config.json", account("me@example.com"));
+    put(
+        &base,
+        "claude.json",
+        json!({ "folder": base.join("memory"), "vault_id": "v", "salt": "s" }),
+    );
+    put(
+        &base,
+        "claude-state.json",
+        json!({ "vault_id": "v", "since": 7, "last_sync": 1, "files": {} }),
+    );
+    app::pause().unwrap();
+    app::forget_paused("other@example.com").unwrap();
+    assert!(app::paused().unwrap().is_some());
+    app::forget_paused("Me@example.com").unwrap();
+    assert_eq!(app::paused().unwrap(), None);
+    assert!(!settings(&base, "claude-state.json").exists());
+    assert!(!settings(&base, "claude.paused.json").exists());
     std::fs::remove_dir_all(&base).unwrap();
 }
 

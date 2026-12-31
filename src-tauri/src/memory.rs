@@ -241,13 +241,14 @@ pub async fn memory_logout(app: AppHandle) -> Result<(), String> {
 
 /// With the app's account deletion, before the sign-in itself goes.
 #[tauri::command]
-pub async fn memory_delete(app: AppHandle, id_token: String) -> Result<(), String> {
+pub async fn memory_delete(app: AppHandle, email: String, id_token: String) -> Result<(), String> {
     blocking(move || {
         stop(&app);
         if let Err(e) = sync::delete_server_data(&id_token) {
             start(&app);
             return Err(e);
         }
+        sync::forget_paused(&email)?;
         show(&app, "", String::new());
         Ok(())
     })

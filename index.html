@@ -430,7 +430,7 @@
         <section class="settings-section" data-cat="account">
           <h3 class="section-label with-help">
             <span data-i18n="settings.account.title">Account</span>
-            <span class="help-mark" tabindex="0" role="note">?<span class="help-tip" data-i18n="settings.account.hint">Sign in to carry your space (profiles and colour schemes included) to your other computers. Each computer picks its own profile and scheme.</span></span>
+            <span class="help-mark" tabindex="0" role="note">?<span class="help-tip" data-i18n="settings.account.hint">Log in to sync your space, profiles and colour schemes with your other computers.</span></span>
           </h3>
           <!-- Signing in carries profiles and the space (colour schemes included) between computers
                (`accountPanel.ts`). Hidden entirely in builds without sync (empty `SYNC_URL` in
@@ -543,20 +543,30 @@
             <dialog id="memory-dialog" class="confirm-dialog memory-dialog" aria-labelledby="memory-dialog-title">
               <p id="memory-dialog-title" class="confirm-dialog-title" data-i18n="settings.memory.title">Claude memory sync (beta)</p>
               <div id="memory-choose">
-                <p data-i18n="settings.memory.body">The chosen projects share one memory folder, which is kept the same on your computers, end-to-end encrypted. What each project already had is copied in and also kept aside.</p>
-                <p class="memory-folder" id="memory-folder"></p>
-                <div class="memory-projects" id="memory-projects"></div>
-                <p data-i18n="settings.memory.careful">If you sync this folder some other way, stop that first. Quit Claude Code before adding.</p>
-                <p><input id="memory-password" class="setting-text-input" type="password" autocomplete="current-password" data-i18n-aria-label="settings.account.password"></p>
+                <p data-i18n="settings.memory.body">Syncs Claude memory with your other computers. It is encrypted before it is sent.</p>
+                <div class="memory-pair">
+                  <span data-i18n="settings.memory.projects">Projects</span>
+                  <span id="memory-chosen"></span>
+                  <button type="button" id="btn-memory-pick" class="setting-action-btn compact" data-i18n="settings.memory.change">Change</button>
+                </div>
+                <div class="memory-pair">
+                  <span data-i18n="settings.memory.folder">Folder</span>
+                  <span id="memory-folder"></span>
+                </div>
+                <p id="memory-copied" class="memory-note" hidden data-i18n="settings.memory.copied">Quit Claude Code before you start. The Claude memory you have now is copied into this folder, and the originals are kept.</p>
+                <p id="memory-careful" class="memory-note" data-i18n="settings.memory.careful">If Dropbox or something similar syncs this folder, stop that first.</p>
+                <p><input id="memory-password" class="setting-text-input" type="password" autocomplete="current-password" data-i18n-aria-label="settings.memory.password"></p>
                 <p><input id="memory-phrase-input" class="setting-text-input" type="text" autocomplete="off" spellcheck="false" hidden data-i18n-aria-label="settings.memory.phrase"></p>
               </div>
+              <div id="memory-pick" class="memory-projects" role="group" data-i18n-aria-label="settings.memory.projects" hidden></div>
               <div id="memory-made" hidden>
-                <p data-i18n="settings.memory.made">Your recovery phrase. Keep it: if you forget the password, it restores your data.</p>
+                <p data-i18n="settings.memory.made">Your recovery phrase. You need it if you forget your password. Write it down and keep it safe.</p>
                 <p><code class="memory-phrase" id="memory-made-phrase"></code></p>
               </div>
               <p id="memory-error" class="confirm-dialog-error" role="alert" hidden></p>
               <div class="confirm-dialog-actions">
                 <button type="button" id="btn-memory-cancel" class="setting-action-btn compact" data-i18n="settings.memory.cancel">Cancel</button>
+                <button type="button" id="btn-memory-picked" class="setting-action-btn compact" hidden data-i18n="settings.memory.picked">Done</button>
                 <button type="button" id="btn-memory-confirm" class="setting-action-btn compact" data-i18n="settings.memory.confirm">Add</button>
               </div>
             </dialog>

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { i18n } from "../../src/i18n";
-import { pausedText } from "../../src/memoryPanel";
+import { chosenText, pausedText } from "../../src/memoryPanel";
 import { planView } from "../../src/planPanel";
 import { PREVIEWS } from "../../src/planPreview";
 
@@ -25,4 +25,10 @@ describe("pausedText", () => {
 
 test("each plan preview shows its own line", () => {
   expect(Object.values(PREVIEWS).map((make) => make()).map((s) => s && planView(s)?.line)).toEqual([null, "free", "paid", "granted", "lapsed"]);
+});
+
+test("the chosen projects are named by the shortest one", () => {
+  expect(chosenText([])).toBe(i18n.t("settings.memory.none"));
+  expect(chosenText(["dev"])).toBe("dev");
+  expect(chosenText(["dev/argotty", "dev"])).toBe(i18n.t("settings.memory.chosen_more", { name: "dev", count: "1" }));
 });

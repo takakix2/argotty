@@ -252,9 +252,20 @@ body > [id^="dboard-mermaid-"] {
 .confirm-dialog.memory-dialog { width: min(620px, calc(100vw - 48px)); font-family: var(--ui-font-family); font-size: var(--ui-font-size); }
 .memory-dialog > div > p { margin: 0; padding: 10px 20px 0; line-height: 1.6; }
 .memory-dialog .setting-text-input { width: 100%; margin-left: 0; }
-.memory-folder { color: var(--text-muted); overflow-wrap: anywhere; }
-.memory-projects { max-height: 45vh; overflow-y: auto; margin: 10px 20px 0; }
-.memory-project { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+/* The buttons stay in the window however long the list is: only the middle scrolls. */
+.memory-dialog[open] { display: flex; flex-direction: column; max-height: calc(100vh - 48px); overflow: hidden; }
+.memory-dialog > div:not(.confirm-dialog-actions) { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+.memory-dialog > p, .memory-dialog > .confirm-dialog-actions { flex: none; }
+.memory-dialog [hidden] { display: none; } /* the buttons set a display of their own */
+.memory-pair { display: flex; align-items: center; gap: 12px; min-height: 32px; margin: 10px 20px 0; }
+.memory-pair > span:first-child { flex: none; min-width: 6.5em; color: var(--text-muted); }
+.memory-pair > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.memory-pair + .memory-pair { margin-top: 0; }
+.memory-dialog .memory-note { color: var(--text-muted); }
+.memory-projects { margin: 10px 12px 0; }
+.memory-project { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 6px; cursor: pointer; }
+.memory-project:hover { background: rgba(127, 127, 127, 0.14); }
+.memory-project:has(:disabled) { cursor: default; background: none; }
+.memory-project > input { flex: none; width: 16px; height: 16px; margin: 0; }
 .memory-project > span:first-of-type { min-width: 0; overflow-wrap: anywhere; }
-.memory-projects summary { cursor: pointer; padding: 3px 0; color: var(--text-muted); }
-.memory-project-notes { margin-left: auto; color: var(--text-muted); }
+.memory-project-notes { flex: none; margin-left: auto; color: var(--text-muted); }
