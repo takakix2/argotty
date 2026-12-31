@@ -335,7 +335,6 @@
 .account-compare thead th { color: var(--text-primary); font-weight: 600; }
 .account-compare tr > :last-child { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--text-primary); }
 .account-buy { display: flex; gap: 8px; align-self: flex-end; }
-.account-yearly-note { margin: 0; font-family: var(--ui-font-family); font-size: calc(var(--ui-font-size) * 0.92); color: var(--text-secondary); }
 .account-text-row,
 .account-email-shown,
 .account-sync-status {

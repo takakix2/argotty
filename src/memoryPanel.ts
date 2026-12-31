@@ -52,7 +52,7 @@ async function draw(): Promise<void> {
       const time = new Date(status.last_sync * 1000).toLocaleString(i18n.getActiveLanguage(), { dateStyle: "short", timeStyle: "short" });
       text = i18n.t("settings.memory.synced", { time, files: String(status.files) });
     }
-    if (status.conflicts > 0) text += ` ${i18n.t("settings.memory.conflicts", { count: String(status.conflicts) })}`;
+    if (status.conflicts > 0) text += `\n${i18n.t("settings.memory.conflicts", { count: String(status.conflicts) })}`;
   }
   line.textContent = text;
   line.classList.toggle("error", health.state === "problem");

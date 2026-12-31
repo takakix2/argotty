@@ -496,13 +496,13 @@
               <div id="account-memory" class="hidden">
                 <div class="setting-row">
                   <span class="account-text-row" data-i18n="settings.memory.title">Claude memory sync (beta)</span>
-                  <span class="account-actions-end">
-                    <button type="button" id="btn-memory-stop" class="setting-link-btn hidden" data-i18n="settings.memory.stop">Stop</button>
-                    <button type="button" id="btn-memory-phrase" class="setting-link-btn hidden" data-i18n="settings.memory.show_phrase">Recovery phrase</button>
-                    <button type="button" id="btn-memory-add" class="setting-action-btn compact" data-i18n="settings.memory.add">Start syncing</button>
-                  </span>
+                  <button type="button" id="btn-memory-add" class="setting-action-btn compact" data-i18n="settings.memory.add">Start syncing</button>
                 </div>
                 <div class="setting-row account-text-row memory-line"><span id="memory-status" class="account-sync-status"></span></div>
+                <div class="setting-row memory-line memory-links">
+                  <button type="button" id="btn-memory-stop" class="setting-link-btn hidden" data-i18n="settings.memory.stop">Stop</button>
+                  <button type="button" id="btn-memory-phrase" class="setting-link-btn hidden" data-i18n="settings.memory.show_phrase">Recovery phrase</button>
+                </div>
                 <div class="setting-row account-text-row memory-line"><code id="memory-phrase-shown" class="memory-phrase hidden"></code></div>
               </div>
             </div>
@@ -520,7 +520,7 @@
                    server's limits. -->
               <div class="setting-row account-offer" id="account-offer" hidden>
                 <table class="account-compare">
-                  <thead><tr><td></td><th data-i18n="settings.account.compare_free">Free</th><th data-i18n="settings.account.compare_paid">¥300 / month</th></tr></thead>
+                  <thead><tr><td></td><th data-i18n="settings.account.compare_free">Free</th><th data-i18n="settings.account.plan_paid">Support plan</th></tr></thead>
                   <tbody>
                     <tr><th data-i18n="settings.account.compare_kinds">Space</th><td data-i18n="settings.account.compare_kinds_free">Text only</td><td data-i18n="settings.account.compare_kinds_paid">Any file</td></tr>
                     <tr><th data-i18n="settings.account.compare_file">Per file</th><td>10 MB</td><td>30 MB</td></tr>
@@ -528,10 +528,9 @@
                     <tr><th data-i18n="settings.plugins.title">Plugins</th><td>—</td><td data-i18n="settings.account.compare_plugins_paid">Included</td></tr>
                   </tbody>
                 </table>
-                <p class="account-yearly-note" id="account-yearly-note" data-i18n="settings.account.yearly_note" hidden>A year at once is $30 (¥3,000 in Japan): two months free. You can switch from monthly to yearly at any time under "Manage subscription".</p>
                 <div class="account-buy">
-                  <button type="button" id="btn-account-buy" class="setting-action-btn compact" data-i18n="settings.account.support">Pay monthly</button>
-                  <button type="button" id="btn-account-buy-yearly" class="setting-action-btn compact" data-i18n="settings.account.support_yearly" hidden>Pay yearly</button>
+                  <button type="button" id="btn-account-buy" class="setting-action-btn compact" data-i18n="settings.account.support">$3 / month</button>
+                  <button type="button" id="btn-account-buy-yearly" class="setting-action-btn compact" data-i18n="settings.account.support_yearly" hidden>$30 / year</button>
                 </div>
               </div>
               <div class="setting-row account-text-row" id="account-plan-error" hidden><span class="account-sync-status error" data-i18n="settings.account.plan_error">Could not open the payment page. Try again later.</span></div>

@@ -243,7 +243,11 @@ body > [id^="dboard-mermaid-"] {
 /* Claude's memory (`memoryPanel.ts`). */
 #account-memory.hidden, #account-memory .hidden { display: none; }
 .setting-row.memory-line { padding-top: 0; }
-.setting-row.memory-line:has(> :empty) { display: none; }
+.setting-row.memory-line:has(> :empty),
+.setting-row.memory-links:not(:has(> :not(.hidden))) { display: none; }
+/* Under the status, not next to the title: with "Add projects" they are wider than the window. */
+.setting-row.memory-links { justify-content: flex-start; gap: 16px; }
+#memory-status { white-space: pre-line; }
 .memory-phrase { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: var(--ui-font-size); color: var(--text-primary); user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
 .confirm-dialog.memory-dialog { width: min(620px, calc(100vw - 48px)); font-family: var(--ui-font-family); font-size: var(--ui-font-size); }
 .memory-dialog > div > p { margin: 0; padding: 10px 20px 0; line-height: 1.6; }

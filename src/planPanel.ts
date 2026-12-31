@@ -73,10 +73,8 @@ function render(view: PlanView | null): void {
   const toggle = el("btn-account-offer");
   if (toggle) toggle.hidden = !view.buy;
   if (!view.buy) setOffer(false);
-  for (const id of ["btn-account-buy-yearly", "account-yearly-note"]) {
-    const yearly = el(id);
-    if (yearly) yearly.hidden = !view.buyYearly;
-  }
+  const yearly = el("btn-account-buy-yearly");
+  if (yearly) yearly.hidden = !view.buyYearly;
   const manage = el("btn-account-manage");
   if (manage) manage.hidden = !view.manage;
 }
