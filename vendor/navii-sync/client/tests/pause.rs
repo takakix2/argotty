@@ -113,7 +113,22 @@ fn round() -> app::Report {
     done.unwrap()
 }
 
-/// With `wrangler dev test/dev-entry.ts` (server/) and TABULA_MEMORY_SYNC_ID_TOKEN.
+/// The account's only vault, as the server lists it.
+fn vault(server: &str, token: &str) -> Value {
+    let all: Value = reqwest::blocking::Client::new()
+        .get(format!("{server}/v1/vaults"))
+        .bearer_auth(token)
+        .header("X-Device-Id", "device-01")
+        .send()
+        .unwrap()
+        .json()
+        .unwrap();
+    assert_eq!(all["vaults"].as_array().unwrap().len(), 1, "{all}");
+    all["vaults"][0].clone()
+}
+
+/// With `wrangler dev test/dev-entry.ts` (server/), and the tokens of two new accounts in
+/// TABULA_MEMORY_SYNC_ID_TOKEN and NAVII_SYNC_TEST_OTHER_TOKEN.
 fn against_a_server(base: &Path, server: &str) {
     let note = |name: &str| base.join("memory").join(name);
     std::fs::remove_dir_all(base.join("settings")).unwrap();
@@ -159,4 +174,31 @@ fn against_a_server(base: &Path, server: &str) {
         "changed while signed out"
     );
     println!("resumed against the server");
+
+    let first = vault(
+        server,
+        &std::env::var("TABULA_MEMORY_SYNC_ID_TOKEN").unwrap(),
+    );
+    assert_eq!(first["kind"], "memory");
+    // The same vault in another account, made by a client that did not say its kind.
+    let other = std::env::var("NAVII_SYNC_TEST_OTHER_TOKEN").unwrap();
+    let id = first["vault_id"].as_str().unwrap();
+    let made = reqwest::blocking::Client::new()
+        .put(format!("{server}/v1/vaults/{id}"))
+        .bearer_auth(&other)
+        .header("X-Device-Id", "device-01")
+        .json(&json!({ "salt": first["salt"], "label": first["label"] }))
+        .send()
+        .unwrap();
+    assert!(made.status().is_success());
+    assert_eq!(vault(server, &other)["kind"], Value::Null);
+    std::env::set_var("TABULA_MEMORY_SYNC_ID_TOKEN", &other);
+    round();
+    let told = vault(server, &other);
+    assert_eq!(told["kind"], "memory");
+    assert_eq!(
+        (&told["salt"], &told["label"]),
+        (&first["salt"], &first["label"])
+    );
+    println!("an older vault was told its kind");
 }

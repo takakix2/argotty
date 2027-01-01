@@ -432,6 +432,7 @@ pub fn run(slot: Slot, stop: Arc<AtomicBool>, on: &mut dyn FnMut(Event)) -> Resu
     let _lock = lock(slot)?;
     let (server, keys) = ready(slot)?;
     keybox::deposit(&server)?;
+    server.declare_kind()?;
     let folder = server.config.folder.clone();
     let index = || {
         if slot == Slot::Claude {

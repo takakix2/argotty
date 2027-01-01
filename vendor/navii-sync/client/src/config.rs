@@ -26,6 +26,14 @@ impl Slot {
         }
     }
 
+    /// What the server is told the vault is: its limits follow from it (PROTOCOL.md 3-1).
+    pub fn kind(self) -> Option<&'static str> {
+        match self {
+            Slot::Own => None,
+            Slot::Claude => Some("memory"),
+        }
+    }
+
     pub fn state_file(self) -> &'static str {
         match self {
             Slot::Own => "state.json",

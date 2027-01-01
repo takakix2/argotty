@@ -43,6 +43,8 @@ pub struct Vault {
     pub vault_id: String,
     pub salt: String,
     pub label: String,
+    #[serde(default)]
+    pub kind: Option<String>,
 }
 
 pub struct Server {
@@ -119,9 +121,23 @@ impl Server {
     }
 
     pub fn put_vault(&self, vault_id: &str, salt: &str, label: &str) -> Result<(), String> {
-        let body = json!({ "salt": salt, "label": label });
+        let body = json!({ "salt": salt, "label": label, "kind": self.config.slot.kind() });
         self.json::<Value>(Method::PUT, &format!("/v1/vaults/{vault_id}"), Some(body))
             .map(|_| ())
+    }
+
+    /// Tells the server what this vault is, if it was made before clients said so.
+    pub fn declare_kind(&self) -> Result<(), String> {
+        let Some(kind) = self.config.slot.kind() else {
+            return Ok(());
+        };
+        let vaults = self.vaults()?;
+        match vaults.iter().find(|v| v.vault_id == self.config.vault_id) {
+            Some(vault) if vault.kind.as_deref() != Some(kind) => {
+                self.put_vault(&vault.vault_id, &vault.salt, &vault.label)
+            }
+            _ => Ok(()),
+        }
     }
 
     pub fn keybox(&self) -> Result<Option<String>, String> {

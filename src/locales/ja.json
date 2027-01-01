@@ -110,7 +110,7 @@
   "search.previous": "前へ（Shift+Enter）",
   "search.next": "次へ（Enter）",
   "search.close": "閉じる（Esc）",
-  "settings.help.cwd": "タブに今いるフォルダを Windows で表示する",
+  "settings.help.cwd": "Windows でタブに現在のパスを表示する",
   "settings.help.cwd_hint": "以下を PowerShell の起動ファイル（$PROFILE）に貼り付けます。",
   "settings.help.terminal": "ターミナル",
   "settings.help.interrupt": "中断",

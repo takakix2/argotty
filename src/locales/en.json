@@ -110,7 +110,7 @@
   "search.previous": "Previous (Shift+Enter)",
   "search.next": "Next (Enter)",
   "search.close": "Close (Esc)",
-  "settings.help.cwd": "Show the current folder in tabs on Windows",
+  "settings.help.cwd": "Show the current path in tabs on Windows",
   "settings.help.cwd_hint": "Paste the line below into PowerShell's startup file ($PROFILE).",
   "settings.help.terminal": "Terminal",
   "settings.help.interrupt": "Interrupt",
